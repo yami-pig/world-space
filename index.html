@@ -1430,6 +1430,7 @@ const DEFAULT_SETTINGS = {
   pace:    { delayMin:30, delayMax:60, count:2, autoMin:1, autoMax:3, autoSend:false, combo:true, video:true, autoMoney:true, moneyMinH:2, moneyMaxH:8 },
   display: { patMe:'脑袋', patOther:'肩膀', leavePopup:false },
   callBg:  { color:'', image:'' },
+  appIcons:{},
   welcomeSeen: false,
   lastSeen: 0
 };
@@ -2767,6 +2768,11 @@ function renderSettingsPage(){
           <div class="grow"><div class="setting-title">${title}</div><div class="setting-desc">${desc}</div></div>
           ${icon('i-right','chev')}
         </div>`).join('')}
+      <div class="setting-row" data-act="appicon-open" role="button" tabindex="0">
+        <div class="icon-tile t4">${icon('i-image')}</div>
+        <div class="grow"><div class="setting-title">桌面图标</div><div class="setting-desc">从相册选图，自定义桌面上每个应用的图标</div></div>
+        ${icon('i-right','chev')}
+      </div>
       <div class="setting-row" data-act="install-app" role="button" tabindex="0">
         <div class="icon-tile t3">${icon('i-download')}</div>
         <div class="grow"><div class="setting-title">安装到桌面</div><div class="setting-desc">变成独立 App，全屏运行、离线可用</div></div>
@@ -2775,6 +2781,30 @@ function renderSettingsPage(){
     </div>
     <p class="settings-foot">「世界」v1.0 · 为私人使用而做<br>数据不会上传，换设备请使用「导出导入」迁移</p>
   </div>`;
+}
+
+function openIconCustomizeSheet(){
+  const customIcons = (settings && settings.appIcons) || {};
+  const rows = DESK_GRID.map(id => {
+    const a = PHONE_APPS[id];
+    if(!a) return '';
+    const custom = customIcons[id];
+    const art = custom ? `<img src="${custom}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`
+      : (a.brand ? `<img src="icons/chat-192.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">` : icon(a.icon));
+    return `<div class="setting-row" style="cursor:default">
+      <span class="icon-tile" style="padding:0;overflow:hidden;background:#fff;border:1px solid rgba(24,24,28,.08)">${art}</span>
+      <div class="grow"><div class="setting-title">${a.label}</div><div class="setting-desc">${custom ? '已自定义' : '默认图标'}</div></div>
+      <button class="btn tiny" data-act="appicon-pick" data-id="${id}">更换</button>
+      ${custom ? `<button class="btn tiny soft" data-act="appicon-reset" data-id="${id}">恢复</button>` : ''}
+    </div>`;
+  }).join('');
+  openSheet({
+    title:'桌面图标',
+    body:`<p class="form-note" style="margin-bottom:10px">从相册选择一张图片作为桌面图标，圆角会自动适配。</p>
+      <div class="settings-card">${rows}</div>
+      <input type="file" id="appIconFile" accept="image/*" hidden>`,
+    footer:`<button class="btn" data-close>完成</button>`
+  });
 }
 
 /* =========================================================
@@ -7837,6 +7867,23 @@ document.addEventListener('click', async e => {
       softRender();
       toast('已清空自定义气泡 CSS');
       break;
+    case 'appicon-open':
+      openIconCustomizeSheet();
+      break;
+    case 'appicon-pick': {
+      const inp = $('#appIconFile');
+      if(inp){ inp.dataset.appId = trigger.dataset.id; inp.click(); }
+      break;
+    }
+    case 'appicon-reset': {
+      const aid = trigger.dataset.id;
+      if(settings.appIcons) delete settings.appIcons[aid];
+      await saveSettings();
+      renderDesktop();
+      openIconCustomizeSheet();
+      toast('已恢复默认图标');
+      break;
+    }
     case 'chat-settings-tab':
       ui.settingsTab = trigger.dataset.tab;
       render();
@@ -8112,6 +8159,23 @@ document.addEventListener('change', e => {
     importInput.value = '';
     return;
   }
+  const iconInput = e.target.closest('#appIconFile');
+  if(iconInput){
+    const aid = iconInput.dataset.appId;
+    const file = iconInput.files && iconInput.files[0];
+    iconInput.value = '';
+    if(file && aid){
+      readImageFile(file, 240).then(async data => {
+        if(!settings.appIcons) settings.appIcons = {};
+        settings.appIcons[aid] = data;
+        await saveSettings();
+        renderDesktop();
+        openIconCustomizeSheet();
+        toast('图标已更新');
+      }).catch(() => toast('图片读取失败'));
+    }
+    return;
+  }
   const bgInput = e.target.closest('#themeAppBgFile, #themeChatBgFile');
   if(bgInput){
     const key = bgInput.id === 'themeAppBgFile' ? 'appBgImage' : 'chatBgImage';
@@ -8187,7 +8251,7 @@ const PHONE_APPS = {
   settings:{ id:'settings', label:'设置',   icon:'i-settings', page:'settings' },
   me:      { id:'me',       label:'我的',   icon:'i-user',     page:'me' }
 };
-const DESK_GRID = ['messages','contacts','letters','library','theme','diary','moments'];
+const DESK_GRID = ['messages','contacts','letters','library','theme','diary','moments','settings'];
 const DOCK_IDS = ['messages','contacts','letters','me'];
 
 function phoneUnread(){
@@ -8216,14 +8280,17 @@ function renderDesktop(){
   if(!grid) return;
   const unread = phoneUnread();
   const unreadLetter = unreadLetters();
+  const customIcons = (settings && settings.appIcons) || {};
   const tile = a => {
     let badge = 0, id = a.id;
     if(id === 'messages') badge = unread;
     if(id === 'letters') badge = unreadLetter;
+    const custom = customIcons[id];
+    const art = custom ? `<img src="${custom}" alt="">` : (a.brand ? `<img src="icons/chat-192.png" alt="">` : icon(a.icon));
     return `
     <button class="p-app" data-phone-app="${a.id}">
       <span class="pa-icon ${a.brand ? 'brand' : ''}">
-        ${a.brand ? `<img src="icons/chat-192.png" alt="">` : icon(a.icon)}
+        ${art}
         ${badge ? `<span class="pa-badge">${badge > 99 ? '99+' : badge}</span>` : ''}
       </span>
       <span class="pa-label">${a.label}</span>
