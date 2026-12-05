@@ -1368,10 +1368,8 @@ html[data-bubble="square"] .msg .bubble{border-radius:8px}
         <div class="ph-greet" id="phGreet"></div>
       </div>
       <div class="p-grid" id="pGrid"></div>
-      <div class="p-dots"><i class="on"></i><i></i></div>
     </div>
     <div class="p-dock" id="pDock"></div>
-    <div class="p-hint">进入应用后，从屏幕最底部上滑可回到桌面</div>
   </div>
 </div>
 <div class="homebar" id="homebar" role="button" aria-label="回到桌面"></div>
@@ -2174,14 +2172,6 @@ function renderTopbar(){
   if(v === 'messages'){
     return `<header class="topbar">
       <button class="icon-btn back" data-act="home" aria-label="回到桌面">${icon('i-back','lg')}</button>
-      <button class="me-chip" data-act="go-me" aria-label="我的资料">
-        <img src="${me?.avatar || genAvatar('我')}" alt="">
-        <span class="name">${esc(me?.name || '我')}</span>
-      </button>
-      <div class="grow"></div>
-      <span class="brand">世界</span>
-      <div class="grow"></div>
-      <button class="icon-btn" data-act="new-chat" aria-label="新建">${icon('i-plus')}</button>
     </header>`;
   }
   if(v === 'contacts'){
