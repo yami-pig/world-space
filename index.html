@@ -78,7 +78,9 @@ h1,h2,h3,h4,p{margin:0}
 .phone[hidden]{display:none}
 .phone-inner{
   position:relative;width:100%;max-width:900px;height:var(--app-height,100dvh);
-  display:flex;flex-direction:column;background:#fff;overflow:hidden;
+  display:flex;flex-direction:column;background:#fff;
+  background-image:var(--app-bg-img,none);background-size:cover;background-position:center;background-repeat:no-repeat;
+  overflow:hidden;
 }
 .p-status{
   flex:0 0 auto;display:flex;align-items:flex-end;justify-content:space-between;
@@ -166,10 +168,6 @@ body.app-out .app{animation:appOut .28s cubic-bezier(.4,0,.6,1) forwards}
   height:var(--app-height,100vh);
   margin:0 auto;
   background-color:var(--app-bg);
-  background-image:var(--app-bg-img,none);
-  background-size:cover;
-  background-position:center;
-  background-repeat:no-repeat;
   overflow:hidden;
   isolation:isolate;
 }
@@ -3036,7 +3034,7 @@ function renderThemePage(){
 
     <div class="card card-pad" style="margin-top:14px">
       <div class="card-title">应用背景图</div>
-      <div class="card-desc">桌面、联系人、设置等页面的背景。</div>
+      <div class="card-desc">只作用于桌面壁纸，不影响聊天和其他页面。</div>
       ${t.appBgImage ? `<div class="theme-bg-preview"><img src="${t.appBgImage}" alt=""></div>` : ''}
       <div style="display:flex;gap:8px;margin-top:12px">
         <button class="btn small" data-act="theme-appbg-pick">${icon('i-image','sm')} 从相册选择</button>
