@@ -2155,6 +2155,7 @@ function navigate(name, params={}){
   view = Object.assign({ name }, params);
   render();
   if(name === 'diary') ensureDiaryFeed();
+  if(name === 'moments') ensureMomentsFeed();
 }
 function goBack(){
   view = history.pop() || { name:'messages' };
@@ -6333,7 +6334,7 @@ function openFriendPostComment(post, kind){
         await dbPut('friendPosts', post);
         close();
         toast('评论已发送');
-        if(view.name === 'diary') softRender();
+        if(view.name === 'diary' || view.name === 'moments') softRender();
         else setTimeout(() => openFriendPosts(post.friendId, kind), 60);
       };
     }
@@ -6947,7 +6948,7 @@ function renderMePage(){
         <div class="icon-tile t4">${icon('i-image')}</div>
         <div class="grow">
           <div class="row-title">朋友圈</div>
-          <div class="row-desc">${moments.length ? `${moments.length} 条动态 · 记录此刻` : '发布第一条动态'}</div>
+          <div class="row-desc">${momentsFeedItems().length ? `${momentsFeedItems().length} 条动态 · 你们的共同记录` : '发布第一条动态'}</div>
         </div>
         ${icon('i-right','chev')}
       </div>
@@ -7208,18 +7209,27 @@ async function deleteTransaction(id){
 /* =========================================================
    朋友圈
    ========================================================= */
+function momentsFeedItems(){
+  const mine = moments.map(m => ({type:'me', at:m.at || 0, m}));
+  const his = friendPosts
+    .filter(p => p.kind === 'moment' && friendById(p.friendId))
+    .map(p => ({type:'friend', at:p.at || 0, p, f:friendById(p.friendId)}));
+  return mine.concat(his).sort((a, b) => b.at - a.at);
+}
+
 function renderMomentsPage(){
   const groups = [];
   const map = new Map();
-  moments.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).forEach(m => {
-    const d = new Date(m.at);
+  const feed = momentsFeedItems();
+  feed.forEach(it => {
+    const d = new Date(it.at);
     const key = `${d.getFullYear()}-${pad2(d.getMonth()+1)}`;
     if(!map.has(key)){
       const group = {key, label:`${d.getFullYear()}年${d.getMonth()+1}月`, items:[]};
       map.set(key, group);
       groups.push(group);
     }
-    map.get(key).items.push(m);
+    map.get(key).items.push(it);
   });
   const coverStyle = me?.momentsCover
     ? ` style="background-image:linear-gradient(140deg,rgba(60,28,45,.35),rgba(120,50,90,.22)),url('${me.momentsCover}');background-size:cover;background-position:center"`
@@ -7235,7 +7245,7 @@ function renderMomentsPage(){
     </svg>
     <div class="cover-inner">
       <img src="${me?.avatar || genAvatar('我')}" alt="">
-      <div><b>${esc(me?.name || '我')}</b><span>${moments.length} 条动态 · 记录此刻</span></div>
+      <div><b>${esc(me?.name || '我')}</b><span>${feed.length} 条动态 · 我们的记录</span></div>
     </div>
     <button class="cover-publish" type="button" data-act="moment-add">${icon('i-plus','sm')} 发布</button>
   </div>`;
@@ -7245,9 +7255,9 @@ function renderMomentsPage(){
       <div class="month-head" data-act="moment-month" data-key="${g.key}" role="button" tabindex="0">
         ${icon('i-down')}<span>${g.label}</span><span class="num">${g.items.length} 条</span>
       </div>
-      <div class="month-body">${g.items.map(momentHTML).join('')}</div>
+      <div class="month-body">${g.items.map(it => it.type === 'me' ? momentHTML(it.m) : friendMomentHTML(it.p, it.f)).join('')}</div>
     </div>`;
-  }).join('') : `<div class="empty">${emptyArt()}<b>还没有朋友圈动态</b><p>发布第一条，让朋友来点赞和评论吧。</p></div>`;
+  }).join('') : `<div class="empty">${emptyArt()}<b>还没有朋友圈动态</b><p>发布第一条，他会来点赞和评论，也会发自己的动态。</p></div>`;
   return `<div class="page">${cover}${body}</div>`;
 }
 
@@ -7278,6 +7288,53 @@ function momentHTML(m){
       </button>
     </div>
   </div>`;
+}
+
+function friendMomentHTML(p, f){
+  const likes = p.likes || [];
+  const comments = p.comments || [];
+  const liked = likes.includes('me');
+  const likeNames = likes.map(x => x === 'me' ? (me?.name || '我') : friendName(x));
+  return `<div class="moment">
+    <div class="moment-head">
+      <img class="avatar sm" src="${f.avatar || genAvatar(f.name)}" alt="">
+      <div class="grow">
+        <div class="moment-name">${esc(f.name)}</div>
+        <div class="moment-time">${fmtFull(p.at)}</div>
+      </div>
+      <span class="chip gray">他发的</span>
+    </div>
+    ${p.text ? `<div class="moment-text">${esc(p.text)}</div>` : ''}
+    ${(p.images || []).map(src => `<img class="moment-img" src="${src}" alt="朋友圈图片">`).join('')}
+    ${likeNames.length ? `<div class="moment-likes">${icon('i-heart','sm filled')}<span>${likeNames.map(esc).join('、')}</span></div>` : ''}
+    ${comments.length ? `<div class="moment-comments">${comments.map(c => `<div class="moment-comment"><b>${esc(c.name)}</b>：${esc(c.text)}</div>`).join('')}</div>` : ''}
+    <div class="moment-actions">
+      <button class="moment-act ${liked ? 'on' : ''}" type="button" data-act="fpost-like" data-id="${p.id}">
+        ${icon('i-heart', liked ? 'sm filled' : 'sm')} ${liked ? '已赞' : '赞'}
+      </button>
+      <button class="moment-act" type="button" data-act="fpost-comment" data-id="${p.id}">
+        ${icon('i-comment','sm')} 评论
+      </button>
+    </div>
+  </div>`;
+}
+
+/* 打开朋友圈时，他可能发一条新动态 */
+let momentsFeedEnsuring = false;
+async function ensureMomentsFeed(){
+  if(momentsFeedEnsuring || !friends.length) return;
+  momentsFeedEnsuring = true;
+  try{
+    const f = friends.slice().sort((a, b) =>
+      (friendMetaOf(a.id).lastPostAt || 0) - (friendMetaOf(b.id).lastPostAt || 0))[0];
+    const fm = friendMetaOf(f.id);
+    if(dayKey(Date.now()) === dayKey(fm.lastPostAt || 0)) return;
+    if(Math.random() > 0.75) return;
+    const post = await generateFriendPost(f.id, 'moment');
+    if(post && view.name === 'moments') softRender();
+  } finally {
+    momentsFeedEnsuring = false;
+  }
 }
 
 function openMomentForm(){
@@ -7770,6 +7827,21 @@ document.addEventListener('click', async e => {
     case 'moment-del':
       deleteMoment(id);
       break;
+    case 'fpost-like': {
+      const p = friendPosts.find(x => x.id === id);
+      if(!p) break;
+      p.likes = p.likes || [];
+      const i = p.likes.indexOf('me');
+      if(i >= 0) p.likes.splice(i, 1); else p.likes.push('me');
+      await dbPut('friendPosts', p);
+      softRender();
+      break;
+    }
+    case 'fpost-comment': {
+      const p = friendPosts.find(x => x.id === id);
+      if(p) openFriendPostComment(p, p.kind || 'moment');
+      break;
+    }
     case 'fpost-open': {
       const p = friendPosts.find(x => x.id === id);
       if(p) openFriendDiaryReader(p);
