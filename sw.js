@@ -1,5 +1,5 @@
 /* 世界 · PWA Service Worker */
-const VERSION = 'world-v6';
+const VERSION = 'world-v7';
 const CORE = [
   './',
   './index.html',
@@ -8,7 +8,9 @@ const CORE = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
-  './icons/favicon-32.png'
+  './icons/favicon-32.png',
+  './icons/chat-192.png',
+  './icons/chat-512.png'
 ];
 
 self.addEventListener('install', e => {
