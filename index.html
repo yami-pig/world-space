@@ -2140,8 +2140,7 @@ function render(){
   if(voiceRec) cancelVoiceRecord();
   resetChatTheme();
   const app = $('#app');
-  const tabView = ['messages','contacts','settings','me'].includes(view.name);
-  app.innerHTML = renderTopbar() + `<main class="main" id="main">${renderMainContent()}</main>` + (tabView ? renderTabbar() : '');
+  app.innerHTML = renderTopbar() + `<main class="main" id="main">${renderMainContent()}</main>`;
   const main = $('#main');
   if(main) main.scrollTop = 0;
   afterRender();
@@ -2168,20 +2167,6 @@ function goBack(){
 function currentTab(){
   if(['messages','contacts','settings','me'].includes(view.name)) return view.name;
   return null;
-}
-
-function renderTabbar(){
-  const tabs = [
-    ['messages','消息','i-chat'],
-    ['contacts','联系人','i-users'],
-    ['settings','设置','i-settings'],
-    ['me','我的','i-user']
-  ];
-  return `<nav class="tabbar">${tabs.map(([key,label,ic]) => `
-    <button class="tab-item ${view.name===key?'on':''}" data-act="tab" data-tab="${key}" aria-label="${label}">
-      ${icon(ic)}
-      <span>${label}</span>
-    </button>`).join('')}</nav>`;
 }
 
 const SUB_TITLES = {
