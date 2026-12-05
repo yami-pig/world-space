@@ -1217,6 +1217,7 @@ html[data-bubble="square"] .msg .bubble{border-radius:8px}
 .letter-card.in .letter-body{color:#3a4356}
 .letter-body.open{max-height:none}
 .letter-meta{font-size:10px;color:var(--text-3);margin-bottom:6px}
+.letter-hint{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-3);background:rgba(20,35,60,.04);border-radius:7px;padding:5px 8px}
 .letter-more{margin-top:6px;font-size:10.5px;color:var(--accent);font-weight:600}
 .letter-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 .letter-quote{font-size:10.5px;color:var(--text-3);background:rgba(20,35,60,.04);border-radius:8px;padding:6px 8px;margin-bottom:7px;line-height:1.6;max-height:64px;overflow:hidden}
@@ -6138,7 +6139,6 @@ function renderLetterCenter(){
   const tabs = [['out','我写的信'],['inReply','他的回信'],['in','他写的信'],['outReply','我的回信']];
   const items = letterTabItems(f.id, letterView.tab).slice().sort((a,b) => (b.at||0)-(a.at||0));
   const cards = items.map(l => {
-    const replyLetter = l.replyTo ? letters.find(x => x.id === l.replyTo) : null;
     const pending = l.dir === 'out' && !l.replyTo && l.status === 'pending';
     const expired = pending && Date.now() > l.deadline;
     const canReply = l.dir === 'in' && !l.replyTo;
@@ -6148,8 +6148,7 @@ function renderLetterCenter(){
         <span class="letter-status ${pending ? '' : 'done'}">${pending ? (expired ? '已超时' : '待回信') : (l.replyTo ? '回信' : '已收到')}</span>
       </div>
       <div style="font-size:9.5px;color:var(--text-3);margin-bottom:6px">${fmtFull(l.at)}</div>
-      <div class="letter-body">${esc(l.content || '')}</div>
-      ${replyLetter ? `<div class="letter-quote" style="margin-top:8px">回复了：${esc((replyLetter.content||'').slice(0,60))}…</div>` : ''}
+      <div class="letter-hint">${icon('i-mail','sm')} 点开阅读</div>
       ${pending ? `<div style="font-size:10px;color:var(--text-3);margin-top:8px">对方需在 ${fmtFull(l.deadline)} 前回信${expired?' · 已超过期限':''}</div>` : ''}
       ${canReply ? `<div class="letter-actions"><button class="btn tiny ghost" data-letter-reply="${l.id}">${icon('i-edit','sm')} 写回信</button></div>` : ''}
     </div>`;
@@ -6162,8 +6161,7 @@ function renderLetterCenter(){
       </div>
       <p class="form-note">「${esc(f.name)}」的私人信封 · 内容来自公共词条库和 TA 的私人词条库，不含任何图片。</p>
       <div>${items.length ? cards : empty}</div>`,
-    footer:`<button class="btn soft" data-letter-write>${icon('i-edit','sm')} 写一封信</button>
-      <button class="btn ghost" data-letter-ask>${icon('i-mail','sm')} 让他写一封</button>`,
+    footer:`<button class="btn soft" data-letter-write>${icon('i-edit','sm')} 写一封信</button>`,
     onMount(el, close){
       el.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { letterView.tab = b.dataset.ltab; close(); setTimeout(renderLetterCenter, 40); });
       el.querySelectorAll('[data-letter-open]').forEach(c => c.onclick = e => {
@@ -6176,7 +6174,6 @@ function renderLetterCenter(){
         setTimeout(() => openLetterCompose(f.id, l), 50);
       });
       el.querySelector('[data-letter-write]').onclick = () => { close(); setTimeout(() => openLetterCompose(f.id, null), 50); };
-      el.querySelector('[data-letter-ask]').onclick = async () => { close(); await generateIncomingLetter(f.id); setTimeout(renderLetterCenter, 80); };
     }
   });
 }
@@ -6188,12 +6185,11 @@ function renderLettersPage(){
     <div class="card-desc">他写给你的信、你写给他的信都收在这里，回信会附在同一封信下面。</div>
     <div style="display:flex;gap:8px;margin-top:12px">
       <button class="btn small" data-act="letter-write">${icon('i-edit','sm')} 写一封信</button>
-      <button class="btn small soft" data-act="letter-ask">${icon('i-mail','sm')} 让他写一封</button>
     </div>
   </div>`;
   if(!list.length){
     return `<div class="page">${hero}
-      <div class="empty">${emptyArt()}<b>还没有信</b><p>写一封信寄给他，或者点「让他写一封」，他会给你来信，你也能回信。</p></div>
+      <div class="empty">${emptyArt()}<b>还没有信</b><p>写一封信寄给他，他会回信，你也可以在他的来信下回信。</p></div>
     </div>`;
   }
   const cards = list.map(l => {
@@ -6203,30 +6199,24 @@ function renderLettersPage(){
     const pending = !inBox && !l.replyTo && l.status === 'pending' && Date.now() < (l.deadline || 0);
     const canReply = inBox && !l.replyTo;
     const name = f ? f.name : '好友';
-    const body = l.content || '';
     return `<div class="letter-card ${inBox ? 'in' : ''}" data-act="letter-open" data-id="${l.id}" role="button">
       <div class="letter-head">${icon('i-mail','sm')}
         <span class="grow">${esc(l.title || (inBox ? '他写来的信' : '我写的信'))}</span>
         <span class="letter-status ${unread ? '' : 'done'}">${unread ? '未读' : (pending ? '等回信' : (l.replyTo ? '回信' : '已读'))}</span>
       </div>
       <div class="letter-meta">${inBox ? `${esc(name)} 写给你` : `你写给 ${esc(name)}`} · ${fmtFull(l.at)}</div>
-      <div class="letter-body">${esc(body.slice(0, 150))}${body.length > 150 ? '…' : ''}</div>
+      <div class="letter-hint">${icon('i-mail','sm')} 点开阅读</div>
       ${canReply ? `<div class="letter-actions"><button class="btn tiny ghost" data-act="letter-reply" data-id="${l.id}">${icon('i-edit','sm')} 回信</button></div>` : ''}
     </div>`;
   }).join('');
   return `<div class="page">${hero}${cards}</div>`;
 }
 
-function openLetterTargetPicker(mode){
+function openLetterTargetPicker(){
   if(!friends.length){ toast('先添加一位好友吧'); return; }
-  if(friends.length === 1){
-    const f = friends[0];
-    if(mode === 'write') openLetterCompose(f.id, null);
-    else generateIncomingLetter(f.id).then(() => { if(view.name === 'letters') softRender(); });
-    return;
-  }
+  if(friends.length === 1){ openLetterCompose(friends[0].id, null); return; }
   openSheet({
-    title: mode === 'write' ? '写给谁' : '让谁写一封',
+    title:'写给谁',
     body:`<div class="friend-list">${friends.map(f => `
       <button class="row" type="button" data-pick="${f.id}">
         <img class="avatar sm" src="${f.avatar || genAvatar(f.name)}" alt="">
@@ -6234,11 +6224,10 @@ function openLetterTargetPicker(mode){
         ${icon('i-right','sm')}
       </button>`).join('')}</div>`,
     onMount(el, close){
-      el.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
+      el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
         const fid = b.dataset.pick;
         close();
-        if(mode === 'write') setTimeout(() => openLetterCompose(fid, null), 60);
-        else { await generateIncomingLetter(fid); if(view.name === 'letters') softRender(); }
+        setTimeout(() => openLetterCompose(fid, null), 60);
       });
     }
   });
@@ -7926,10 +7915,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'letter-write':
-      openLetterTargetPicker('write');
-      break;
-    case 'letter-ask':
-      openLetterTargetPicker('ask');
+      openLetterTargetPicker();
       break;
     case 'letter-open':
       openLetterReader(id);
