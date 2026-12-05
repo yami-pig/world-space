@@ -1869,6 +1869,7 @@ async function loadAll(){
     if(settings.theme.bgImage && !settings.theme.appBgImage) settings.theme.appBgImage = settings.theme.bgImage;
     delete settings.theme.bgImage;
     settings.theme.bg = '#ffffff';
+    settings.theme.font = 'default';
   }
   friends = (await dbGetAll('friends')).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   friendGroups = (await dbGetAll('friendGroups')).sort((a,b)=>(a.order||0)-(b.order||0));
@@ -2735,7 +2736,7 @@ function renderSettingsPage(){
   const rows = [
     ['library','i-book','公共词条库','字卡、表情包、颜文字、emoji、拍一拍与状态',''],
     ['privateLib','i-lock','私人词条库','每个好友的专属词条，支持全选删除','t4'],
-    ['theme','i-palette','全局装扮','背景图片、自定义气泡与字体','t4'],
+    ['theme','i-palette','全局装扮','背景图片与自定义气泡','t4'],
     ['chatSettings','i-chat','聊天设置','功能、节奏与显示','t3'],
     ['storage','i-database','存储显示','查看内存用量、清理本地数据','t2'],
     ['transfer','i-download','导出导入','完整备份这个世界，也可以随时恢复','t5']
@@ -3051,14 +3052,6 @@ function renderThemePage(){
         <button class="btn small soft" data-act="bubble-css-clear">清空</button>
       </div>
       <p class="form-note" style="margin-top:8px">常用选择器：.bubble（全部气泡）、.msg.me .bubble（我的）、.msg.other .bubble（对方）、.bubble.card（字卡）。</p>
-    </div>
-
-    <div class="card card-pad" style="margin-top:12px">
-      <div class="card-title">字体选择</div>
-      <div class="card-desc">跟随你的阅读习惯，界面与消息会一起变化。</div>
-      <div class="option-pills" style="margin-top:12px">
-        ${Object.entries(FONTS).map(([key,f]) => `<button class="option-pill ${t.font===key?'on':''}" data-act="theme-font" data-font="${key}" style="font-family:${f.css}">${f.label}</button>`).join('')}
-      </div>
     </div>
     <p class="settings-foot">装扮只保存在本机</p>
   </div>`;
@@ -7645,11 +7638,6 @@ document.addEventListener('click', async e => {
       applyTheme();
       softRender();
       toast('聊天背景图已移除');
-      break;
-    case 'theme-font':
-      settings.theme.font = trigger.dataset.font;
-      await saveSettings();
-      softRender();
       break;
     case 'bubble-css-apply': {
       const ta = $('#bubbleCssInput');
