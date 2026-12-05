@@ -168,7 +168,11 @@ body.app-out .app{animation:appOut .28s cubic-bezier(.4,0,.6,1) forwards}
   height:100dvh;
   height:var(--app-height,100vh);
   margin:0 auto;
-  background:var(--app-bg);
+  background-color:var(--app-bg);
+  background-image:var(--app-bg-img,none);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
   overflow:hidden;
   isolation:isolate;
 }
@@ -491,7 +495,9 @@ body.app-out .app{animation:appOut .28s cubic-bezier(.4,0,.6,1) forwards}
 @keyframes floatIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 
 /* 装扮 */
-.theme-preview{background:var(--app-bg);border-radius:18px;padding:16px;border:1px solid rgba(20,35,60,.05);position:relative;overflow:hidden}
+.theme-preview{background-color:var(--app-bg);background-image:var(--app-bg-img,none);background-size:cover;background-position:center;border-radius:18px;padding:16px;border:1px solid rgba(20,35,60,.05);position:relative;overflow:hidden}
+.theme-bg-preview{position:relative;margin-top:12px;height:124px;border-radius:14px;overflow:hidden;background:#f5f3f6;border:1px solid rgba(20,35,60,.06);display:grid;place-items:center;font-size:12px;color:var(--text-3)}
+.theme-bg-preview img{width:100%;height:100%;object-fit:cover;display:block}
 .theme-preview::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(221,107,155,.08) 1px,transparent 1px);background-size:16px 16px;opacity:.7}
 .preview-msg{position:relative;display:flex;gap:8px;margin-bottom:10px;align-items:flex-start}
 .preview-msg.right{flex-direction:row-reverse}
@@ -595,9 +601,11 @@ body.app-out .app{animation:appOut .28s cubic-bezier(.4,0,.6,1) forwards}
 @keyframes typing{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
 .chat-body{
   padding:14px 14px 10px;
-  background:var(--app-bg);
-  background-image:radial-gradient(rgba(221,107,155,.05) 1px,transparent 1px);
-  background-size:22px 22px;
+  background-color:var(--app-bg);
+  background-image:var(--app-bg-img,none),radial-gradient(rgba(221,107,155,.05) 1px,transparent 1px);
+  background-size:cover,22px 22px;
+  background-position:center,0 0;
+  background-repeat:no-repeat,repeat;
 }
 .chat-empty{padding:80px 20px 40px}
 .chat-empty .art{width:170px;height:130px}
@@ -1411,12 +1419,11 @@ const FONTS = {
   mono:    { label:'等宽', css:'ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace' }
 };
 
-const BG_SWATCHES = ['#fdf0f5','#f6f1ea','#eaf5ee','#f8eef3','#f1f0f7','#e9eef3'];
 const BUBBLE_SWATCHES = ['#dd6b9b','#5a8dee','#7a6cf0','#e5806b','#39b98a','#3b4657','#ffffff','#f2f4f8'];
 
 const DEFAULT_SETTINGS = {
   key: 'settings',
-  theme:  { bg:'#fdf0f5', me:'#dd6b9b', other:'#ffffff', font:'default', bubble:'tail', customCss:'' },
+  theme:  { bg:'#fdf0f5', bgImage:'', me:'#dd6b9b', other:'#ffffff', font:'default', bubble:'tail', customCss:'' },
   features:{ quote:true, read:true, typing:true, time:true },
   pace:    { delayMin:30, delayMax:60, count:2, autoMin:1, autoMax:3, autoSend:false, combo:true, video:true, autoMoney:true, moneyMinH:2, moneyMaxH:8 },
   display: { patMe:'脑袋', patOther:'肩膀', leavePopup:false },
@@ -1715,6 +1722,7 @@ function applyTheme(){
   const t = settings.theme;
   const root = document.documentElement;
   root.style.setProperty('--app-bg', t.bg);
+  root.style.setProperty('--app-bg-img', t.bgImage ? `url("${t.bgImage}")` : 'none');
   root.style.setProperty('--bubble-me', t.me);
   root.style.setProperty('--bubble-me-text', contrastText(t.me));
   root.style.setProperty('--bubble-other', t.other);
@@ -2188,7 +2196,7 @@ function renderTopbar(){
   }
   if(v === 'contacts'){
     return `<header class="topbar">
-      <div class="grow"><h1 class="topbar-title">联系人</h1><div class="topbar-sub">${friends.length} 位好友 · ${groupChats.length} 个群聊</div></div>
+      <div class="grow"><h1 class="topbar-title">联系人</h1></div>
       <button class="icon-btn accent" data-act="contact-add" aria-label="添加">${icon('i-plus')}</button>
     </header>`;
   }
@@ -2307,7 +2315,6 @@ function refreshConvList(){
 function renderContactsPage(){
   return `<div class="contacts-page">
     <div class="contacts-body">
-      <div class="group-head" style="padding-top:14px"><span>好友</span><span class="num">${friends.length}</span><span class="line"></span></div>
       ${renderFriendsList()}
     </div>
   </div>`;
@@ -2728,7 +2735,7 @@ function renderSettingsPage(){
   const rows = [
     ['library','i-book','公共词条库','字卡、表情包、颜文字、emoji、拍一拍与状态',''],
     ['privateLib','i-lock','私人词条库','每个好友的专属词条，支持全选删除','t4'],
-    ['theme','i-palette','全局装扮','背景颜色、聊天气泡与字体选择','t4'],
+    ['theme','i-palette','全局装扮','背景图片、自定义气泡与字体','t4'],
     ['chatSettings','i-chat','聊天设置','功能、节奏与显示','t3'],
     ['storage','i-database','存储显示','查看内存用量、清理本地数据','t2'],
     ['transfer','i-download','导出导入','完整备份这个世界，也可以随时恢复','t5']
@@ -2998,12 +3005,6 @@ async function deleteSelectedPlib(){
 /* =========================================================
    全局装扮
    ========================================================= */
-function swatchRow(target, colors, current){
-  return `<div class="swatch-row">
-    ${colors.map(c => `<button class="swatch ${String(c).toLowerCase()===String(current).toLowerCase()?'on':''}" data-act="theme-color" data-target="${target}" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}
-    <label class="swatch custom" title="自定义颜色"><input type="color" value="${current}" data-input="theme-custom" data-target="${target}">${icon('i-plus','sm')}</label>
-  </div>`;
-}
 function renderThemePage(){
   const t = settings.theme;
   return `<div class="page">
@@ -3020,26 +3021,14 @@ function renderThemePage(){
     </div>
 
     <div class="card card-pad" style="margin-top:14px">
-      <div class="card-title">背景颜色</div>
-      <div class="card-desc">整个应用的底色，聊天页也会一起改变。</div>
-      <div style="margin-top:14px">${swatchRow('bg', BG_SWATCHES, t.bg)}</div>
-    </div>
-
-    <div class="card card-pad" style="margin-top:12px">
-      <div class="card-title">聊天气泡</div>
-      <div class="card-desc">分别设置「我」和「对方」的气泡颜色。</div>
-      <div style="margin-top:14px">
-        <div class="section-label" style="margin:0 0 7px">我的气泡</div>
-        ${swatchRow('me', BUBBLE_SWATCHES, t.me)}
-        <div class="section-label" style="margin:16px 0 7px">对方气泡</div>
-        ${swatchRow('other', BUBBLE_SWATCHES, t.other)}
+      <div class="card-title">背景图片</div>
+      <div class="card-desc">选一张图片铺满整个应用，聊天页也会一起用。</div>
+      <div class="theme-bg-preview">${t.bgImage ? `<img src="${t.bgImage}" alt="">` : '<span>还没有背景图</span>'}</div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn small" data-act="theme-bg-pick">${icon('i-image','sm')} ${t.bgImage ? '更换图片' : '从相册选择'}</button>
+        ${t.bgImage ? '<button class="btn small soft" data-act="theme-bg-clear">移除图片</button>' : ''}
       </div>
-      <div class="section-label" style="margin:18px 0 8px">气泡样式</div>
-      <div class="option-pills">
-        <button class="option-pill ${t.bubble==='tail'?'on':''}" data-act="theme-bubble" data-style="tail">气泡带尾</button>
-        <button class="option-pill ${t.bubble==='round'?'on':''}" data-act="theme-bubble" data-style="round">全圆角</button>
-        <button class="option-pill ${t.bubble==='square'?'on':''}" data-act="theme-bubble" data-style="square">简洁方形</button>
-      </div>
+      <input type="file" id="themeBgFile" accept="image/*" hidden>
     </div>
 
     <div class="card card-pad" style="margin-top:12px">
@@ -7622,19 +7611,17 @@ document.addEventListener('click', async e => {
       }
       break;
     }
-    case 'theme-color': {
-      const target = trigger.dataset.target;
-      if(['bg','me','other'].includes(target)){
-        settings.theme[target] = trigger.dataset.color;
-        await saveSettings();
-        softRender();
-      }
+    case 'theme-bg-pick': {
+      const inp = $('#themeBgFile');
+      if(inp) inp.click();
       break;
     }
-    case 'theme-bubble':
-      settings.theme.bubble = trigger.dataset.style;
+    case 'theme-bg-clear':
+      settings.theme.bgImage = '';
       await saveSettings();
+      applyTheme();
       softRender();
+      toast('背景图已移除');
       break;
     case 'theme-font':
       settings.theme.font = trigger.dataset.font;
@@ -7876,12 +7863,6 @@ document.addEventListener('input', e => {
     settings.pace[key] = n;
     if(settings.pace.moneyMaxH < settings.pace.moneyMinH) settings.pace.moneyMaxH = settings.pace.moneyMinH;
     saveSettings();
-  }else if(key === 'theme-custom'){
-    const target = el.dataset.target;
-    if(['bg','me','other'].includes(target)){
-      settings.theme[target] = el.value;
-      saveSettings();
-    }
   }else if(key === 'patMe'){
     settings.display.patMe = el.value;
     saveSettings();
@@ -7899,8 +7880,19 @@ document.addEventListener('change', e => {
     importInput.value = '';
     return;
   }
-  if(e.target.matches('[data-input="theme-custom"]')){
-    softRender();
+  const bgInput = e.target.closest('#themeBgFile');
+  if(bgInput){
+    const file = bgInput.files && bgInput.files[0];
+    bgInput.value = '';
+    if(file){
+      readImageFile(file, 1500).then(async data => {
+        settings.theme.bgImage = data;
+        await saveSettings();
+        applyTheme();
+        softRender();
+        toast('背景图已更新');
+      }).catch(() => toast('图片读取失败'));
+    }
     return;
   }
   const el = e.target.closest('[data-change]');
