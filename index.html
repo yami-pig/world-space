@@ -54,10 +54,7 @@ body{
   margin:0;
   font-family:var(--font);
   color:var(--text);
-  background:
-    radial-gradient(900px 600px at 12% 0%,rgba(250,176,204,.42),transparent 60%),
-    radial-gradient(800px 600px at 92% 100%,rgba(230,176,228,.26),transparent 58%),
-    linear-gradient(160deg,#fbe3ee 0%,#fdf0f6 45%,#f9e4ed 100%);
+  background:#ffffff;
   -webkit-font-smoothing:antialiased;
   overscroll-behavior:none;
 }
@@ -602,7 +599,7 @@ body.app-out .app{animation:appOut .28s cubic-bezier(.4,0,.6,1) forwards}
 .chat-body{
   padding:14px 14px 10px;
   background-color:var(--app-bg);
-  background-image:var(--app-bg-img,none),radial-gradient(rgba(221,107,155,.05) 1px,transparent 1px);
+  background-image:var(--chat-bg-img,none),radial-gradient(rgba(221,107,155,.05) 1px,transparent 1px);
   background-size:cover,22px 22px;
   background-position:center,0 0;
   background-repeat:no-repeat,repeat;
@@ -1423,7 +1420,7 @@ const BUBBLE_SWATCHES = ['#dd6b9b','#5a8dee','#7a6cf0','#e5806b','#39b98a','#3b4
 
 const DEFAULT_SETTINGS = {
   key: 'settings',
-  theme:  { bg:'#fdf0f5', bgImage:'', me:'#dd6b9b', other:'#ffffff', font:'default', bubble:'tail', customCss:'' },
+  theme:  { bg:'#ffffff', appBgImage:'', chatBgImage:'', me:'#dd6b9b', other:'#ffffff', font:'default', bubble:'tail', customCss:'' },
   features:{ quote:true, read:true, typing:true, time:true },
   pace:    { delayMin:30, delayMax:60, count:2, autoMin:1, autoMax:3, autoSend:false, combo:true, video:true, autoMoney:true, moneyMinH:2, moneyMaxH:8 },
   display: { patMe:'脑袋', patOther:'肩膀', leavePopup:false },
@@ -1721,8 +1718,9 @@ function applyTheme(){
   if(!settings) return;
   const t = settings.theme;
   const root = document.documentElement;
-  root.style.setProperty('--app-bg', t.bg);
-  root.style.setProperty('--app-bg-img', t.bgImage ? `url("${t.bgImage}")` : 'none');
+  root.style.setProperty('--app-bg', '#ffffff');
+  root.style.setProperty('--app-bg-img', t.appBgImage ? `url("${t.appBgImage}")` : 'none');
+  root.style.setProperty('--chat-bg-img', t.chatBgImage ? `url("${t.chatBgImage}")` : 'none');
   root.style.setProperty('--bubble-me', t.me);
   root.style.setProperty('--bubble-me-text', contrastText(t.me));
   root.style.setProperty('--bubble-other', t.other);
@@ -1732,7 +1730,7 @@ function applyTheme(){
   root.dataset.bubble = t.bubble || 'tail';
   applyCustomBubbleCss(t.customCss);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', t.bg);
+  if(meta) meta.setAttribute('content', '#ffffff');
 }
 function applyCustomBubbleCss(css){
   let el = document.getElementById('customBubbleCss');
@@ -1868,7 +1866,9 @@ async function loadAll(){
   settings = mergeDeep(DEFAULT_SETTINGS, storedSettings || {});
   if(settings.theme){
     if(settings.theme.me === '#2f7cf6') settings.theme.me = '#dd6b9b';
-    if(settings.theme.bg === '#eef3fb') settings.theme.bg = '#fdf0f5';
+    if(settings.theme.bgImage && !settings.theme.appBgImage) settings.theme.appBgImage = settings.theme.bgImage;
+    delete settings.theme.bgImage;
+    settings.theme.bg = '#ffffff';
   }
   friends = (await dbGetAll('friends')).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   friendGroups = (await dbGetAll('friendGroups')).sort((a,b)=>(a.order||0)-(b.order||0));
@@ -3021,14 +3021,25 @@ function renderThemePage(){
     </div>
 
     <div class="card card-pad" style="margin-top:14px">
-      <div class="card-title">背景图片</div>
-      <div class="card-desc">选一张图片铺满整个应用，聊天页也会一起用。</div>
-      <div class="theme-bg-preview">${t.bgImage ? `<img src="${t.bgImage}" alt="">` : '<span>还没有背景图</span>'}</div>
+      <div class="card-title">应用背景图</div>
+      <div class="card-desc">桌面、联系人、设置等页面的背景。</div>
+      ${t.appBgImage ? `<div class="theme-bg-preview"><img src="${t.appBgImage}" alt=""></div>` : ''}
       <div style="display:flex;gap:8px;margin-top:12px">
-        <button class="btn small" data-act="theme-bg-pick">${icon('i-image','sm')} ${t.bgImage ? '更换图片' : '从相册选择'}</button>
-        ${t.bgImage ? '<button class="btn small soft" data-act="theme-bg-clear">移除图片</button>' : ''}
+        <button class="btn small" data-act="theme-appbg-pick">${icon('i-image','sm')} 从相册选择</button>
+        ${t.appBgImage ? '<button class="btn small soft" data-act="theme-appbg-clear">移除</button>' : ''}
       </div>
-      <input type="file" id="themeBgFile" accept="image/*" hidden>
+      <input type="file" id="themeAppBgFile" accept="image/*" hidden>
+    </div>
+
+    <div class="card card-pad" style="margin-top:12px">
+      <div class="card-title">聊天页背景图</div>
+      <div class="card-desc">只作用于聊天会话页面，和应用背景互不影响。</div>
+      ${t.chatBgImage ? `<div class="theme-bg-preview"><img src="${t.chatBgImage}" alt=""></div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn small" data-act="theme-chatbg-pick">${icon('i-image','sm')} 从相册选择</button>
+        ${t.chatBgImage ? '<button class="btn small soft" data-act="theme-chatbg-clear">移除</button>' : ''}
+      </div>
+      <input type="file" id="themeChatBgFile" accept="image/*" hidden>
     </div>
 
     <div class="card card-pad" style="margin-top:12px">
@@ -7611,17 +7622,29 @@ document.addEventListener('click', async e => {
       }
       break;
     }
-    case 'theme-bg-pick': {
-      const inp = $('#themeBgFile');
+    case 'theme-appbg-pick': {
+      const inp = $('#themeAppBgFile');
       if(inp) inp.click();
       break;
     }
-    case 'theme-bg-clear':
-      settings.theme.bgImage = '';
+    case 'theme-chatbg-pick': {
+      const inp = $('#themeChatBgFile');
+      if(inp) inp.click();
+      break;
+    }
+    case 'theme-appbg-clear':
+      settings.theme.appBgImage = '';
       await saveSettings();
       applyTheme();
       softRender();
-      toast('背景图已移除');
+      toast('应用背景图已移除');
+      break;
+    case 'theme-chatbg-clear':
+      settings.theme.chatBgImage = '';
+      await saveSettings();
+      applyTheme();
+      softRender();
+      toast('聊天背景图已移除');
       break;
     case 'theme-font':
       settings.theme.font = trigger.dataset.font;
@@ -7880,13 +7903,14 @@ document.addEventListener('change', e => {
     importInput.value = '';
     return;
   }
-  const bgInput = e.target.closest('#themeBgFile');
+  const bgInput = e.target.closest('#themeAppBgFile, #themeChatBgFile');
   if(bgInput){
+    const key = bgInput.id === 'themeAppBgFile' ? 'appBgImage' : 'chatBgImage';
     const file = bgInput.files && bgInput.files[0];
     bgInput.value = '';
     if(file){
       readImageFile(file, 1500).then(async data => {
-        settings.theme.bgImage = data;
+        settings.theme[key] = data;
         await saveSettings();
         applyTheme();
         softRender();
