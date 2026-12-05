@@ -1458,7 +1458,6 @@ let view = { name:'messages' };
 let history = [];
 const msgCache = new Map();
 const ui = {
-  contactsTab:'groups',
   settingsTab:'features',
   libraryTab:'card',
   libraryManage:false,
@@ -2306,54 +2305,19 @@ function refreshConvList(){
    联系人页
    ========================================================= */
 function renderContactsPage(){
-  const t = ui.contactsTab;
   return `<div class="contacts-page">
-    <div class="contacts-sticky">
-      <div class="seg">
-        <button class="${t==='groups'?'on':''}" data-act="contacts-tab" data-tab="groups">分组</button>
-        <button class="${t==='friends'?'on':''}" data-act="contacts-tab" data-tab="friends">好友</button>
-        <button class="${t==='groupchats'?'on':''}" data-act="contacts-tab" data-tab="groupchats">群聊</button>
-      </div>
+    <div class="contacts-body">
+      <div class="group-head" style="padding-top:14px"><span>好友</span><span class="num">${friends.length}</span><span class="line"></span></div>
+      ${renderFriendsList()}
     </div>
-    <div class="contacts-body">${renderContactsBody()}</div>
-  </div>`;
-}
-function renderContactsBody(){
-  if(ui.contactsTab === 'groups') return renderFriendGroups();
-  if(ui.contactsTab === 'friends') return renderFriendsList();
-  return renderGroupChatsList();
-}
-function renderFriendGroups(){
-  if(!friendGroups.length){
-    return `<div class="empty">${emptyArt()}<b>还没有分组</b><p>创建分组，把朋友放进「好友」「亲人」或你自己定义的位置。</p></div>
-      <div class="contact-tools"><button class="btn block" data-act="friendgroup-add">${icon('i-plus')} 新建分组</button></div>`;
-  }
-  return `<div class="list-card">${friendGroups.map(g => {
-    const count = friends.filter(f => f.groupId === g.id).length;
-    return `<div class="friend-row" data-act="friendgroup-menu" data-id="${g.id}" role="button" tabindex="0">
-      <div class="icon-tile t2">${icon('i-folder')}</div>
-      <div class="grow"><div class="friend-name">${esc(g.name)}</div><div class="friend-sub">${count} 位好友</div></div>
-      <button class="more-btn" data-act="friendgroup-menu" data-id="${g.id}" aria-label="更多">${icon('i-more')}</button>
-    </div>`;
-  }).join('')}</div>
-  <div class="contact-tools">
-    <button class="btn ghost" data-act="friendgroup-add">${icon('i-plus')} 新建分组</button>
-    <button class="btn" data-act="contact-add">${icon('i-user-plus')} 添加好友</button>
   </div>`;
 }
 function renderFriendsList(){
   if(!friends.length){
-    return `<div class="empty">${emptyArt()}<b>还没有好友</b><p>添加好友后，就能在这里找到他们，也能一起建群。</p></div>
+    return `<div class="empty">${emptyArt()}<b>还没有好友</b><p>添加好友后，就能在这里找到他们。</p></div>
       <div class="contact-tools"><button class="btn block" data-act="contact-add">${icon('i-user-plus')} 添加好友</button></div>`;
   }
-  const known = new Set(friendGroups.map(g=>g.id));
-  const sections = friendGroups.map(g => [g, friends.filter(f => f.groupId === g.id)]).filter(([,arr]) => arr.length);
-  const orphan = friends.filter(f => !known.has(f.groupId));
-  if(orphan.length) sections.push([{id:'__orphan', name:'未分组'}, orphan]);
-  return sections.map(([g, arr]) => `
-    <div class="group-block">
-      <div class="group-head"><span>${esc(g.name)}</span><span class="num">${arr.length}</span><span class="line"></span></div>
-      <div class="list-card">${arr.map(f => `
+  return `<div class="list-card">${friends.map(f => `
         <div class="friend-row" data-act="friend-open" data-id="${f.id}" role="button" tabindex="0">
           <img class="avatar md" src="${f.avatar || genAvatar(f.name)}" alt="">
           <div class="grow">
@@ -2362,41 +2326,16 @@ function renderFriendsList(){
           </div>
           ${icon('i-right','chev')}
         </div>`).join('')}</div>
-    </div>`).join('') + `
     <div class="contact-tools">
-      <button class="btn ghost" data-act="friendgroup-add">${icon('i-folder')} 新建分组</button>
-      <button class="btn" data-act="contact-add">${icon('i-user-plus')} 添加好友</button>
+      <button class="btn block" data-act="contact-add">${icon('i-user-plus')} 添加好友</button>
     </div>`;
-}
-function renderGroupChatsList(){
-  if(!groupChats.length){
-    return `<div class="empty">${emptyArt()}<b>还没有群聊</b><p>从好友里选择几个人，给这个小圈子起个名字。</p></div>
-      <div class="contact-tools"><button class="btn block" data-act="contact-add">${icon('i-group-plus')} 发起群聊</button></div>`;
-  }
-  return `<div class="list-card">${groupChats.map(g => {
-    const members = groupMembers(g);
-    const stack = members.slice(0,4).map(m => `<img src="${m.avatar || genAvatar(m.name)}" alt="">`).join('');
-    return `<div class="friend-row" data-act="group-open" data-id="${g.id}" role="button" tabindex="0">
-      <img class="avatar md" src="${g.avatar || genAvatar(g.name)}" alt="">
-      <div class="grow">
-        <div class="friend-name">${esc(g.name)} <span class="chip gray">${groupMemberCount(g)}人</span></div>
-        <div class="friend-sub"><span class="member-stack">${stack}</span><span>含我在内 ${groupMemberCount(g)} 人</span></div>
-      </div>
-      ${icon('i-right','chev')}
-    </div>`;
-  }).join('')}</div>
-  <div class="contact-tools">
-    <button class="btn ghost" data-act="contact-add">${icon('i-group-plus')} 发起群聊</button>
-  </div>`;
 }
 
 /* =========================================================
    联系人：新建 / 编辑
    ========================================================= */
 function openContactAdd(){
-  if(ui.contactsTab === 'groups') return openFriendGroupForm();
-  if(ui.contactsTab === 'friends') return openFriendForm();
-  return openGroupForm();
+  return openFriendForm();
 }
 
 function openNewMenu(){
@@ -2413,11 +2352,6 @@ function openNewMenu(){
         <span class="grow"><span style="display:block">发起群聊</span><span class="sub">从好友里选择成员</span></span>
         ${icon('i-right','chev')}
       </button>
-      <button class="menu-item" data-new="friendgroup">
-        <span class="icon-tile t2">${icon('i-folder')}</span>
-        <span class="grow"><span style="display:block">新建分组</span><span class="sub">给好友一个归属</span></span>
-        ${icon('i-right','chev')}
-      </button>
     </div>`,
     onMount(el, close){
       el.querySelectorAll('[data-new]').forEach(btn => btn.onclick = () => {
@@ -2425,8 +2359,7 @@ function openNewMenu(){
         close();
         setTimeout(() => {
           if(type === 'friend') openFriendForm();
-          else if(type === 'group') openGroupForm();
-          else openFriendGroupForm();
+          else openGroupForm();
         }, 60);
       });
     }
@@ -2534,7 +2467,6 @@ function openGroupForm(group=null){
             <input type="checkbox" value="${f.id}" ${members.has(f.id)?'checked':''}>
             <img src="${f.avatar || genAvatar(f.name)}" alt="">
             <span class="nm">${esc(f.name)}</span>
-            <span class="grp">${esc(friendGroups.find(g=>g.id===f.groupId)?.name || '')}</span>
           </label>`).join('')}</div>
       </div>
       <p class="form-note">群聊人数 = 选中好友 + 你。未选中任何好友时无法创建群聊。</p>`,
@@ -2589,89 +2521,9 @@ function openGroupForm(group=null){
   });
 }
 
-function openFriendGroupForm(){
-  openSheet({
-    title:'新建分组',
-    body:`<div class="field"><label>分组名称</label><input class="input" id="fgName" maxlength="16" placeholder="例如：好友、亲人、爱人、同学"></div>
-      <p class="form-note">分组只用于整理好友，不会影响已有的聊天记录。</p>`,
-    footer:`<button class="btn soft" data-close>取消</button><button class="btn" id="fgSave">创建</button>`,
-    onMount(el, close){
-      const input = el.querySelector('#fgName');
-      setTimeout(()=>input.focus(), 120);
-      el.querySelector('#fgSave').onclick = async () => {
-        const name = input.value.trim();
-        if(!name) return toast('请填写分组名称');
-        if(friendGroups.some(g => g.name === name)) return toast('这个分组已经存在');
-        const rec = {id:'grp_'+uid(), name, order:friendGroups.length, createdAt:Date.now()};
-        await dbPut('friendGroups', rec);
-        friendGroups.push(rec);
-        close();
-        toast('分组已创建');
-        render();
-      };
-    }
-  });
-}
-
-function openFriendGroupMenu(id){
-  const g = friendGroups.find(x => x.id === id);
-  if(!g) return;
-  openSheet({
-    title: g.name,
-    body:`<div class="menu-list">
-      <button class="menu-item" data-act-sheet="rename"><span class="icon-tile">${icon('i-edit')}</span><span class="grow">重命名分组</span>${icon('i-right','chev')}</button>
-      <button class="menu-item danger" data-act-sheet="delete"><span class="icon-tile">${icon('i-trash')}</span><span class="grow">删除分组</span>${icon('i-right','chev')}</button>
-    </div>
-    <p class="form-note">删除分组后，组内好友会移动到第一个剩余分组中。</p>`,
-    onMount(el, close){
-      el.querySelector('[data-act-sheet="rename"]').onclick = () => {
-        close();
-        setTimeout(()=>openRenameFriendGroup(g), 60);
-      };
-      el.querySelector('[data-act-sheet="delete"]').onclick = async () => {
-        close();
-        if(friendGroups.length <= 1) return toast('至少保留一个分组');
-        const ok = await confirmDialog({title:'删除分组', message:`确定删除「${g.name}」吗？组内好友会被移动。`, danger:true, confirmText:'删除'});
-        if(!ok) return;
-        const rest = friendGroups.filter(x => x.id !== g.id);
-        const fallback = rest[0];
-        for(const f of friends){
-          if(f.groupId === g.id){ f.groupId = fallback.id; await dbPut('friends', f); }
-        }
-        await dbDelete('friendGroups', g.id);
-        friendGroups = rest;
-        toast('分组已删除');
-        render();
-      };
-    }
-  });
-}
-
-function openRenameFriendGroup(g){
-  openSheet({
-    title:'重命名分组',
-    body:`<div class="field"><label>分组名称</label><input class="input" id="rgName" maxlength="16" value="${esc(g.name)}"></div>`,
-    footer:`<button class="btn soft" data-close>取消</button><button class="btn" id="rgSave">保存</button>`,
-    onMount(el, close){
-      const input = el.querySelector('#rgName');
-      setTimeout(()=>{ input.focus(); input.select(); }, 100);
-      el.querySelector('#rgSave').onclick = async () => {
-        const name = input.value.trim();
-        if(!name) return toast('请填写分组名称');
-        g.name = name;
-        await dbPut('friendGroups', g);
-        close();
-        toast('已重命名');
-        render();
-      };
-    }
-  });
-}
-
 function openFriendDetail(id){
   const f = friendById(id);
   if(!f) return;
-  const g = friendGroups.find(x => x.id === f.groupId);
   const fm = friendMetaOf(f.id);
   if(!fm.status.mood || !fm.status.state || !fm.status.weather) rollFriendStatus(fm, true);
   saveFriendMeta(fm);
@@ -2681,7 +2533,6 @@ function openFriendDetail(id){
     body:`<div class="friend-panel-head">
         <img class="${frameClass('other', f.id)}" src="${f.avatar || genAvatar(f.name)}" alt="">
         <div class="grow" style="flex:1;min-width:0"><b>${esc(f.name)}</b><span>${esc(f.signature || '这个人很安静，还没有写签名。')}</span>
-          <div style="margin-top:5px"><span class="chip">${esc(g?.name || '未分组')}</span></div>
         </div>
       </div>
       <div class="friend-menu" data-friend="${f.id}">
@@ -7663,21 +7514,11 @@ document.addEventListener('click', async e => {
     case 'open-chat':
       openChat(id);
       break;
-    case 'contacts-tab':
-      ui.contactsTab = trigger.dataset.tab;
-      render();
-      break;
     case 'friend-open':
       openFriendDetail(id);
       break;
     case 'group-open':
       openGroupDetail(id);
-      break;
-    case 'friendgroup-menu':
-      openFriendGroupMenu(id);
-      break;
-    case 'friendgroup-add':
-      openFriendGroupForm();
       break;
     case 'lib-tab':
       ui.libraryTab = trigger.dataset.type;
