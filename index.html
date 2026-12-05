@@ -377,6 +377,7 @@ body.app-out .app{animation:appOut .28s cubic-bezier(.4,0,.6,1) forwards}
 .conv-name{font-size:15px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .conv-count{font-size:10.5px;color:var(--text-3);background:rgba(20,35,60,.055);padding:2px 6px;border-radius:6px;flex:none}
 .conv-time{font-size:10px;color:var(--text-3);flex:none;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.conv-muted{font-size:9.5px;color:var(--text-3);background:rgba(0,0,0,.05);padding:1px 5px;border-radius:5px;flex:none}
 .conv-bottom{display:flex;align-items:center;gap:8px;margin-top:4px}
 .conv-preview{font-size:12.5px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .conv-preview.typing{color:var(--accent)}
@@ -2279,6 +2280,7 @@ function renderConvList(list){
         <div class="conv-top">
           <span class="conv-name">${esc(c.name)}</span>
           ${g ? `<span class="conv-count">${groupMemberCount(g)}人</span>` : ''}
+          ${c.muted ? '<span class="conv-muted">免打扰</span>' : ''}
           <span class="conv-time">${c.lastAt ? fmtFull(c.lastAt) : ''}</span>
         </div>
         <div class="conv-bottom">
@@ -4592,12 +4594,18 @@ function openFriendBalanceForm(f){
 function openChatMenu(chat){
   openSheet({
     title:'聊天操作',
-    body:`<div class="menu-list">
+    body:`<div class="switch-row" style="padding:2px 2px 12px">
+        <div class="grow"><div class="switch-title">消息免打扰</div><div class="switch-desc">开启后这个会话不再累计未读，也没有提示音。</div></div>
+        <label class="switch"><input type="checkbox" id="chatMuteToggle" ${chat.muted?'checked':''}><span></span></label>
+      </div>
+      <div class="menu-list">
       <button class="menu-item" data-chat-do="info"><span class="icon-tile">${icon(chat.kind==='group'?'i-users':'i-user')}</span><span class="grow">${chat.kind==='group'?'群聊信息':'好友信息'}</span>${icon('i-right','chev')}</button>
       <button class="menu-item" data-chat-do="clear"><span class="icon-tile t2">${icon('i-trash')}</span><span class="grow">清空聊天记录</span>${icon('i-right','chev')}</button>
       <button class="menu-item danger" data-chat-do="delete"><span class="icon-tile">${icon('i-close')}</span><span class="grow">删除会话</span>${icon('i-right','chev')}</button>
     </div>`,
     onMount(el, close){
+      const muteToggle = el.querySelector('#chatMuteToggle');
+      if(muteToggle) muteToggle.onchange = () => { setChatMuted(chat, muteToggle.checked); };
       el.querySelector('[data-chat-do="info"]').onclick = () => {
         close();
         setTimeout(() => {
@@ -4615,6 +4623,13 @@ function openChatMenu(chat){
       };
     }
   });
+}
+async function setChatMuted(chat, muted){
+  chat.muted = !!muted;
+  if(chat.muted) chat.unread = 0;
+  await saveChat(chat);
+  if(view.name === 'messages') refreshConvList();
+  toast(chat.muted ? '已开启消息免打扰' : '已关闭消息免打扰');
 }
 async function clearChatMessages(chat){
   const ok = await confirmDialog({title:'清空聊天记录', message:`确定清空与「${chat.name}」的全部消息吗？此操作不可撤销。`, danger:true, confirmText:'清空'});
@@ -4661,8 +4676,8 @@ async function receiveFriendMessage(chat, senderId, item){
   chat.lastMsg = msgPreview(chat, msg);
   chat.lastAt = msg.at;
   const isOpen = view.name === 'chat' && view.id === chat.id;
-  chat.unread = isOpen ? 0 : (chat.unread || 0) + 1;
-  playMessageSound(isOpen);
+  chat.unread = (isOpen || chat.muted) ? 0 : (chat.unread || 0) + 1;
+  if(!chat.muted) playMessageSound(isOpen);
   await saveChat(chat);
   if(isOpen) await refreshChat(false);
   else if(view.name === 'messages') refreshConvList();
@@ -6600,7 +6615,7 @@ async function pushSystemMessage(chat, text){
   chat.lastMsg = text;
   chat.lastAt = msg.at;
   const isOpen = view.name === 'chat' && view.id === chat.id;
-  if(!isOpen) chat.unread = (chat.unread || 0) + 1;
+  if(!isOpen && !chat.muted) chat.unread = (chat.unread || 0) + 1;
   await saveChat(chat);
   if(isOpen) await refreshChat(false);
   else if(view.name === 'messages') refreshConvList();
@@ -6619,7 +6634,7 @@ async function pushSpecialMessage(chat, sender, type, extra={}){
   chat.lastAt = msg.at;
   const isOpen = view.name === 'chat' && view.id === chat.id;
   if(sender === 'me') chat.unread = 0;
-  else chat.unread = isOpen ? 0 : (chat.unread || 0) + 1;
+  else chat.unread = (isOpen || chat.muted) ? 0 : (chat.unread || 0) + 1;
   await saveChat(chat);
   if(isOpen) await refreshChat(false);
   else if(view.name === 'messages') refreshConvList();
