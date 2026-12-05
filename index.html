@@ -1288,7 +1288,6 @@ html[data-bubble="square"] .msg .bubble{border-radius:8px}
     <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
-    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-video" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7Z"/><rect x="1" y="5" width="15" height="14" rx="2.5"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7Z"/></symbol>
@@ -2174,6 +2173,7 @@ function renderTopbar(){
   const v = view.name;
   if(v === 'messages'){
     return `<header class="topbar">
+      <button class="icon-btn back" data-act="home" aria-label="回到桌面">${icon('i-back','lg')}</button>
       <button class="me-chip" data-act="go-me" aria-label="我的资料">
         <img src="${me?.avatar || genAvatar('我')}" alt="">
         <span class="name">${esc(me?.name || '我')}</span>
@@ -2181,28 +2181,27 @@ function renderTopbar(){
       <div class="grow"></div>
       <span class="brand">世界</span>
       <div class="grow"></div>
-      <button class="icon-btn" data-act="home" aria-label="回到桌面">${icon('i-home')}</button>
       <button class="icon-btn" data-act="new-chat" aria-label="新建">${icon('i-plus')}</button>
     </header>`;
   }
   if(v === 'contacts'){
     return `<header class="topbar">
+      <button class="icon-btn back" data-act="home" aria-label="回到桌面">${icon('i-back','lg')}</button>
       <div class="grow"><h1 class="topbar-title">联系人</h1></div>
-      <button class="icon-btn" data-act="home" aria-label="回到桌面">${icon('i-home')}</button>
       <button class="icon-btn accent" data-act="contact-add" aria-label="添加">${icon('i-plus')}</button>
     </header>`;
   }
   if(v === 'settings'){
     return `<header class="topbar">
+      <button class="icon-btn back" data-act="home" aria-label="回到桌面">${icon('i-back','lg')}</button>
       <div class="grow"><h1 class="topbar-title">设置</h1><div class="topbar-sub">让「世界」更像你</div></div>
       <span class="chip gray">v1.0</span>
-      <button class="icon-btn" data-act="home" aria-label="回到桌面">${icon('i-home')}</button>
     </header>`;
   }
   if(v === 'me'){
     return `<header class="topbar">
+      <button class="icon-btn back" data-act="home" aria-label="回到桌面">${icon('i-back','lg')}</button>
       <div class="grow"><h1 class="topbar-title">我的</h1><div class="topbar-sub">只属于你的私人空间</div></div>
-      <button class="icon-btn" data-act="home" aria-label="回到桌面">${icon('i-home')}</button>
     </header>`;
   }
   const title = SUB_TITLES[v] || '世界';
@@ -2226,7 +2225,6 @@ function renderTopbar(){
     <button class="icon-btn back" data-act="back" aria-label="返回">${icon('i-back','lg')}</button>
     <div class="grow"><h1 class="topbar-title">${title}</h1></div>
     ${action}
-    <button class="icon-btn" data-act="home" aria-label="回到桌面">${icon('i-home')}</button>
   </header>`;
 }
 
