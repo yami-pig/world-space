@@ -76,6 +76,87 @@ h1,h2,h3,h4,p{margin:0}
 *::-webkit-scrollbar-thumb{background:rgba(120,135,160,.32);border-radius:10px}
 *::-webkit-scrollbar-track{background:transparent}
 
+/* ============ 手机桌面 ============ */
+.phone{position:fixed;inset:0;z-index:90;display:flex;justify-content:center;background:#fff}
+.phone[hidden]{display:none}
+.phone-inner{
+  position:relative;width:100%;max-width:900px;height:var(--app-height,100dvh);
+  display:flex;flex-direction:column;background:#fff;overflow:hidden;
+}
+.p-status{
+  flex:0 0 auto;display:flex;align-items:flex-end;justify-content:space-between;
+  padding:calc(8px + env(safe-area-inset-top)) 24px 2px;font-size:13px;font-weight:600;color:#1b1b1f;
+  letter-spacing:.2px;font-variant-numeric:tabular-nums;
+}
+.p-status .ps-right{display:flex;align-items:center;gap:6px}
+.p-status .ic{width:15px;height:15px;color:#1b1b1f}
+.ps-sig{display:flex;align-items:flex-end;gap:2px;height:11px}
+.ps-sig i{width:3px;border-radius:1px;background:#1b1b1f;opacity:.9}
+.ps-sig i:nth-child(1){height:4px}
+.ps-sig i:nth-child(2){height:6px}
+.ps-sig i:nth-child(3){height:8.5px}
+.ps-sig i:nth-child(4){height:11px}
+.ps-bat{position:relative;width:22px;height:11px;border:1.4px solid rgba(27,27,31,.5);border-radius:3.5px;padding:1.4px}
+.ps-bat::after{content:"";position:absolute;right:-4px;top:50%;transform:translateY(-50%);width:2px;height:4.5px;border-radius:0 1.5px 1.5px 0;background:rgba(27,27,31,.45)}
+.ps-bat span{display:block;height:100%;width:100%;border-radius:1.5px;background:#1b1b1f;transition:width .3s}
+.ps-batnum{font-size:11.5px;color:#6b6b74;font-weight:600;min-width:26px;text-align:right}
+
+.p-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px 6px}
+.p-hero{padding:26px 6px 22px}
+.ph-time{font-size:58px;font-weight:200;letter-spacing:-2.5px;line-height:1;color:#16161a;font-variant-numeric:tabular-nums}
+.ph-date{margin-top:9px;font-size:13px;color:#8b8b94;letter-spacing:.2px}
+.ph-greet{margin-top:4px;font-size:15px;font-weight:600;color:#3a3a42}
+
+.p-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 6px;padding:4px 0 20px}
+.p-app{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;padding:0;min-width:0}
+.p-app:active .pa-icon{transform:scale(.9)}
+.pa-icon{
+  position:relative;width:60px;height:60px;border-radius:19px;display:grid;place-items:center;
+  background:#fff;border:1px solid rgba(24,24,28,.08);box-shadow:0 6px 16px rgba(24,24,28,.07);
+  color:#2f2f37;transition:transform .16s cubic-bezier(.2,.9,.2,1);
+}
+.pa-icon .ic{width:26px;height:26px}
+.pa-icon img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pa-icon.brand{border-color:rgba(24,24,28,.06)}
+.pa-label{font-size:11.5px;color:#4a4a52;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-badge{
+  position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  background:#ec5b7d;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  border:2px solid #fff;box-sizing:content-box;
+}
+.p-dots{display:flex;justify-content:center;gap:6px;padding:2px 0 14px}
+.p-dots i{width:5px;height:5px;border-radius:50%;background:rgba(24,24,28,.16)}
+.p-dots i.on{background:rgba(24,24,28,.42)}
+.p-dock{
+  flex:0 0 auto;margin:0 14px calc(12px + env(safe-area-inset-bottom));padding:12px 8px;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:26px;
+  background:#fafafb;border:1px solid rgba(24,24,28,.055);
+}
+.p-hint{flex:0 0 auto;text-align:center;font-size:10.5px;color:#b6b6be;padding:0 0 calc(8px + env(safe-area-inset-bottom))}
+.homebar{
+  position:fixed;z-index:95;left:50%;transform:translateX(-50%);bottom:env(safe-area-inset-bottom,0px);
+  width:150px;height:26px;background:transparent;display:none;cursor:pointer;
+}
+.homebar::after{
+  content:"";position:absolute;left:50%;bottom:4px;transform:translateX(-50%);
+  width:112px;height:5px;border-radius:99px;background:rgba(24,24,28,.24);
+}
+body.app-open .homebar{display:block}
+
+body.app-open .phone{animation:deskOut .32s cubic-bezier(.4,0,.6,1) forwards;pointer-events:none}
+body:not(.app-open) .phone{animation:deskIn .3s cubic-bezier(.2,.9,.2,1)}
+@keyframes deskOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.05)}}
+@keyframes deskIn{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:none}}
+body.app-open .app{animation:appIn .36s cubic-bezier(.2,.9,.2,1)}
+body.app-out .app{animation:appOut .28s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes appIn{from{opacity:0;transform:scale(.93) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes appOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.93) translateY(10px)}}
+
+@media (min-width:1024px){
+  .phone{background:transparent;padding:24px;align-items:center}
+  .phone-inner{max-width:1080px;height:calc(var(--app-height,100vh) - 48px);border-radius:26px;box-shadow:0 26px 70px rgba(20,34,64,.18)}
+}
+
 /* ============ 应用外壳 ============ */
 .app{
   position:relative;
@@ -1267,6 +1348,31 @@ html[data-bubble="square"] .msg .bubble{border-radius:8px}
   </defs>
 </svg>
 
+<div class="phone" id="phone">
+  <div class="phone-inner">
+    <div class="p-status">
+      <span id="psTime">9:41</span>
+      <span class="ps-right">
+        <span class="ps-sig"><i></i><i></i><i></i><i></i></span>
+        <svg class="ic" aria-hidden="true"><use href="#i-wifi"></use></svg>
+        <span class="ps-bat"><span id="psBatFill"></span></span>
+        <span class="ps-batnum" id="psBatNum"></span>
+      </span>
+    </div>
+    <div class="p-scroll">
+      <div class="p-hero">
+        <div class="ph-time" id="phTime">9:41</div>
+        <div class="ph-date" id="phDate"></div>
+        <div class="ph-greet" id="phGreet"></div>
+      </div>
+      <div class="p-grid" id="pGrid"></div>
+      <div class="p-dots"><i class="on"></i><i></i></div>
+    </div>
+    <div class="p-dock" id="pDock"></div>
+    <div class="p-hint">进入应用后，从屏幕最底部上滑可回到桌面</div>
+  </div>
+</div>
+<div class="homebar" id="homebar" role="button" aria-label="回到桌面"></div>
 <div class="app" id="app"></div>
 <div id="sheetRoot"></div>
 <div id="modalRoot"></div>
@@ -8002,6 +8108,123 @@ function showWelcomeSheet(){
   });
 }
 
+/* ============ 手机桌面 ============ */
+const PHONE_APPS = {
+  messages:{ id:'messages', label:'世界',   icon:'i-chat',     page:'messages', brand:true },
+  contacts:{ id:'contacts', label:'联系人', icon:'i-users',    page:'contacts' },
+  library: { id:'library',  label:'词库',   icon:'i-book',     page:'library' },
+  theme:   { id:'theme',    label:'装扮',   icon:'i-palette',  page:'theme' },
+  diary:   { id:'diary',    label:'日记',   icon:'i-edit',     page:'diary' },
+  moments: { id:'moments',  label:'朋友圈', icon:'i-heart',    page:'moments' },
+  account: { id:'account',  label:'记账',   icon:'i-wallet',   page:'account' },
+  settings:{ id:'settings', label:'设置',   icon:'i-settings', page:'settings' },
+  me:      { id:'me',       label:'我的',   icon:'i-user',     page:'me' }
+};
+const DESK_GRID = ['messages','contacts','library','theme','diary','moments','account','settings'];
+const DOCK_IDS = ['messages','contacts','settings','me'];
+
+function phoneUnread(){
+  return (chats || []).reduce((s, c) => s + (c.unread || 0), 0);
+}
+
+function tickPhoneClock(){
+  const d = new Date();
+  const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const a = $('#psTime'); if(a) a.textContent = hm;
+  const b = $('#phTime'); if(b) b.textContent = hm;
+  const wd = '日一二三四五六'[d.getDay()];
+  const date = $('#phDate'); if(date) date.textContent = `12月${d.getDate()}日 星期${wd}`;
+  const h = d.getHours();
+  const greet = h < 6 ? '夜深了' : h < 9 ? '早上好' : h < 12 ? '上午好' : h < 14 ? '中午好' : h < 18 ? '下午好' : h < 23 ? '晚上好' : '夜深了';
+  const g = $('#phGreet');
+  if(g) g.textContent = greet + (me && me.name ? '，' + me.name : '');
+}
+
+function renderDesktop(){
+  const grid = $('#pGrid');
+  if(!grid) return;
+  const unread = phoneUnread();
+  const tile = a => `
+    <button class="p-app" data-phone-app="${a.id}">
+      <span class="pa-icon ${a.brand ? 'brand' : ''}">
+        ${a.brand ? `<img src="icons/icon-192.png" alt="">` : icon(a.icon)}
+        ${a.id === 'messages' && unread ? `<span class="pa-badge">${unread > 99 ? '99+' : unread}</span>` : ''}
+      </span>
+      <span class="pa-label">${a.label}</span>
+    </button>`;
+  grid.innerHTML = DESK_GRID.map(id => tile(PHONE_APPS[id])).join('');
+  const dock = $('#pDock');
+  if(dock) dock.innerHTML = DOCK_IDS.map(id => tile(PHONE_APPS[id])).join('');
+  tickPhoneClock();
+}
+
+function openPhoneApp(id){
+  const app = PHONE_APPS[id] || PHONE_APPS.messages;
+  document.body.classList.remove('app-out');
+  document.body.classList.add('app-open');
+  if(voiceRec) cancelVoiceRecord();
+  if(['messages','contacts','settings','me'].includes(app.page)){
+    history = [];
+    view = { name: app.page };
+  }else{
+    history = [{ name:'messages' }];
+    view = { name: app.page };
+  }
+  render();
+}
+
+function goHomeFromApp(){
+  if(!document.body.classList.contains('app-open')) return;
+  if(voiceRec) cancelVoiceRecord();
+  document.body.classList.add('app-out');
+  setTimeout(() => {
+    document.body.classList.remove('app-open', 'app-out');
+    history = [];
+    view = { name:'messages' };
+    renderDesktop();
+  }, 270);
+}
+
+let phoneSwipeY = null;
+document.addEventListener('click', e => {
+  const appBtn = e.target.closest('[data-phone-app]');
+  if(appBtn){ openPhoneApp(appBtn.dataset.phoneApp); return; }
+  if(e.target.closest('#homebar')) goHomeFromApp();
+});
+document.addEventListener('pointerdown', e => {
+  if(!document.body.classList.contains('app-open')) return;
+  if(window.innerHeight - e.clientY > 46) return;
+  if(e.target.closest('button, a, input, textarea, [contenteditable="true"]')) return;
+  if($('#sheetRoot')?.children.length || $('#modalRoot')?.children.length) return;
+  phoneSwipeY = e.clientY;
+}, { passive:true });
+document.addEventListener('pointermove', e => {
+  if(phoneSwipeY == null) return;
+  if(phoneSwipeY - e.clientY > 46){
+    phoneSwipeY = null;
+    goHomeFromApp();
+  }
+}, { passive:true });
+document.addEventListener('pointerup', () => { phoneSwipeY = null; }, { passive:true });
+document.addEventListener('pointercancel', () => { phoneSwipeY = null; }, { passive:true });
+
+let phoneBatReady = false;
+async function initPhoneBattery(){
+  if(phoneBatReady) return;
+  phoneBatReady = true;
+  try{
+    if(!navigator.getBattery) return;
+    const b = await navigator.getBattery();
+    const paint = () => {
+      const p = Math.round((b.level || 0) * 100);
+      const f = $('#psBatFill'); if(f) f.style.width = Math.max(6, p) + '%';
+      const n = $('#psBatNum'); if(n) n.textContent = p + '%';
+    };
+    paint();
+    b.addEventListener('levelchange', paint);
+  }catch(e){}
+}
+
 async function boot(){
   try{
     await openDB();
@@ -8018,6 +8241,9 @@ async function boot(){
   bindMsgActions();
   lastAutoSend = Date.now();
   render();
+  renderDesktop();
+  initPhoneBattery();
+  setInterval(tickPhoneClock, 20000);
 
   if(!settings.welcomeSeen){
     settings.welcomeSeen = true;
@@ -8032,7 +8258,7 @@ async function boot(){
           title:'欢迎回来',
           message:`「世界」里有 ${unread} 条未读消息在等你。`,
           confirmText:'去看看'
-        }).then(ok => { if(ok) switchTab('messages'); });
+        }).then(ok => { if(ok) openPhoneApp('messages'); });
       }, 420);
     }
     settings.lastSeen = Date.now();
