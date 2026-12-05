@@ -1216,6 +1216,7 @@ html[data-bubble="square"] .msg .bubble{border-radius:8px}
 .letter-body{font-size:12.5px;line-height:1.9;white-space:pre-wrap;word-break:break-word;color:#4a4032;max-height:260px;overflow:hidden;position:relative}
 .letter-card.in .letter-body{color:#3a4356}
 .letter-body.open{max-height:none}
+.letter-meta{font-size:10px;color:var(--text-3);margin-bottom:6px}
 .letter-more{margin-top:6px;font-size:10.5px;color:var(--accent);font-weight:600}
 .letter-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 .letter-quote{font-size:10.5px;color:var(--text-3);background:rgba(20,35,60,.04);border-radius:8px;padding:6px 8px;margin-bottom:7px;line-height:1.6;max-height:64px;overflow:hidden}
@@ -2183,7 +2184,7 @@ function renderTabbar(){
 
 const SUB_TITLES = {
   library:'公共词条库', privateLib:'私人词条库', theme:'全局装扮', chatSettings:'聊天设置',
-  storage:'存储显示', transfer:'导出导入', account:'账户', moments:'朋友圈', diary:'日记'
+  storage:'存储显示', transfer:'导出导入', account:'账户', moments:'朋友圈', diary:'日记', letters:'信封'
 };
 
 function renderTopbar(){
@@ -2232,6 +2233,8 @@ function renderTopbar(){
     action = `<button class="icon-btn accent" data-act="moment-add" aria-label="发布">${icon('i-plus')}</button>`;
   }else if(v === 'diary'){
     action = `<button class="icon-btn accent" data-act="diary-add" aria-label="写日记">${icon('i-plus')}</button>`;
+  }else if(v === 'letters'){
+    action = `<button class="icon-btn accent" data-act="letter-write" aria-label="写一封信">${icon('i-plus')}</button>`;
   }
   return `<header class="topbar">
     <button class="icon-btn back" data-act="back" aria-label="返回">${icon('i-back','lg')}</button>
@@ -2255,6 +2258,7 @@ function renderMainContent(){
     case 'account':  return renderAccountPage();
     case 'moments':  return renderMomentsPage();
     case 'diary':    return renderDiaryPage();
+    case 'letters':  return renderLettersPage();
     default: return `<div class="page"><div class="empty">${emptyArt()}<b>页面不存在</b><p>返回首页继续逛逛吧。</p></div></div>`;
   }
 }
@@ -6025,6 +6029,11 @@ function openPaperReader(cfg){
 function openLetterReader(letterId){
   const l = letters.find(x => x.id === letterId);
   if(!l) return;
+  if(l.dir === 'in' && l.read === false){
+    l.read = true;
+    dbPut('letters', l);
+    if(view.name === 'letters') setTimeout(softRender, 60);
+  }
   const f = friendById(l.friendId);
   if(!f) return;
   const label = l.dir === 'in' ? (l.replyTo ? '他的回信' : '来信') : (l.replyTo ? '我的回信' : '去信');
@@ -6047,11 +6056,11 @@ function openLetterReader(letterId){
       overlay.querySelector('[data-paper-del]').onclick = async () => {
         close();
         const ok = await confirmDialog({title:'删除这封信', message:'删除后无法恢复，确定删除吗？', danger:true, confirmText:'删除'});
-        if(!ok){ renderLetterCenter(); return; }
+        if(!ok){ view.name === 'letters' ? softRender() : renderLetterCenter(); return; }
         await dbDelete('letters', l.id);
         letters = letters.filter(x => x.id !== l.id);
         toast('信已删除');
-        setTimeout(renderLetterCenter, 60);
+        if(view.name === 'letters') softRender(); else setTimeout(renderLetterCenter, 60);
       };
     }
   });
@@ -6171,6 +6180,70 @@ function renderLetterCenter(){
     }
   });
 }
+/* 桌面「信封」：两个人的全部来信与去信 */
+function renderLettersPage(){
+  const list = (letters || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  const hero = `<div class="card card-pad" style="margin-bottom:12px">
+    <div class="card-title">两个人的信封</div>
+    <div class="card-desc">他写给你的信、你写给他的信都收在这里，回信会附在同一封信下面。</div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn small" data-act="letter-write">${icon('i-edit','sm')} 写一封信</button>
+      <button class="btn small soft" data-act="letter-ask">${icon('i-mail','sm')} 让他写一封</button>
+    </div>
+  </div>`;
+  if(!list.length){
+    return `<div class="page">${hero}
+      <div class="empty">${emptyArt()}<b>还没有信</b><p>写一封信寄给他，或者点「让他写一封」，他会给你来信，你也能回信。</p></div>
+    </div>`;
+  }
+  const cards = list.map(l => {
+    const f = friendById(l.friendId);
+    const inBox = l.dir === 'in';
+    const unread = inBox && l.read === false;
+    const pending = !inBox && !l.replyTo && l.status === 'pending' && Date.now() < (l.deadline || 0);
+    const canReply = inBox && !l.replyTo;
+    const name = f ? f.name : '好友';
+    const body = l.content || '';
+    return `<div class="letter-card ${inBox ? 'in' : ''}" data-act="letter-open" data-id="${l.id}" role="button">
+      <div class="letter-head">${icon('i-mail','sm')}
+        <span class="grow">${esc(l.title || (inBox ? '他写来的信' : '我写的信'))}</span>
+        <span class="letter-status ${unread ? '' : 'done'}">${unread ? '未读' : (pending ? '等回信' : (l.replyTo ? '回信' : '已读'))}</span>
+      </div>
+      <div class="letter-meta">${inBox ? `${esc(name)} 写给你` : `你写给 ${esc(name)}`} · ${fmtFull(l.at)}</div>
+      <div class="letter-body">${esc(body.slice(0, 150))}${body.length > 150 ? '…' : ''}</div>
+      ${canReply ? `<div class="letter-actions"><button class="btn tiny ghost" data-act="letter-reply" data-id="${l.id}">${icon('i-edit','sm')} 回信</button></div>` : ''}
+    </div>`;
+  }).join('');
+  return `<div class="page">${hero}${cards}</div>`;
+}
+
+function openLetterTargetPicker(mode){
+  if(!friends.length){ toast('先添加一位好友吧'); return; }
+  if(friends.length === 1){
+    const f = friends[0];
+    if(mode === 'write') openLetterCompose(f.id, null);
+    else generateIncomingLetter(f.id).then(() => { if(view.name === 'letters') softRender(); });
+    return;
+  }
+  openSheet({
+    title: mode === 'write' ? '写给谁' : '让谁写一封',
+    body:`<div class="friend-list">${friends.map(f => `
+      <button class="row" type="button" data-pick="${f.id}">
+        <img class="avatar sm" src="${f.avatar || genAvatar(f.name)}" alt="">
+        <div class="grow" style="text-align:left"><div class="row-title">${esc(f.name)}</div></div>
+        ${icon('i-right','sm')}
+      </button>`).join('')}</div>`,
+    onMount(el, close){
+      el.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
+        const fid = b.dataset.pick;
+        close();
+        if(mode === 'write') setTimeout(() => openLetterCompose(fid, null), 60);
+        else { await generateIncomingLetter(fid); if(view.name === 'letters') softRender(); }
+      });
+    }
+  });
+}
+
 function openLetterCompose(friendId, replyTo){
   const f = friendById(friendId);
   if(!f) return;
@@ -6203,7 +6276,7 @@ function openLetterCompose(friendId, replyTo){
         close();
         letterView.tab = isReply ? 'outReply' : 'out';
         toast(isReply ? '回信已寄出' : '信已寄出 · 24 小时内等回信');
-        setTimeout(renderLetterCenter, 80);
+        if(view.name === 'letters') softRender(); else setTimeout(renderLetterCenter, 80);
       };
     }
   });
@@ -6216,7 +6289,7 @@ async function generateIncomingLetter(friendId, silent=false){
   const letter = {
     id:'letter_'+uid(), friendId, dir:'in', replyTo:null,
     title: pick(['写给你的信','见字如面','夜里写下的几句话','今天想和你说','一封没有寄出的信']),
-    content, at:Date.now(), status:'received', deadline:0, replyAt:0
+    content, at:Date.now(), status:'received', deadline:0, replyAt:0, read:false
   };
   letters.push(letter);
   await dbPut('letters', letter);
@@ -6672,7 +6745,7 @@ async function processTimedFeatures(now){
       id:'letter_'+uid(), friendId:l.friendId, dir:'in', replyTo:l.id,
       title: pick(['回信','收到你的信了','想和你说']),
       content: replyContent,
-      at:now, status:'received', deadline:0, replyAt:0
+      at:now, status:'received', deadline:0, replyAt:0, read:false
     };
     letters.push(reply);
     await dbPut('letters', reply);
@@ -7852,6 +7925,20 @@ document.addEventListener('click', async e => {
       if(p) openFriendPostComment(p, 'diary');
       break;
     }
+    case 'letter-write':
+      openLetterTargetPicker('write');
+      break;
+    case 'letter-ask':
+      openLetterTargetPicker('ask');
+      break;
+    case 'letter-open':
+      openLetterReader(id);
+      break;
+    case 'letter-reply': {
+      const l = letters.find(x => x.id === id);
+      if(l) openLetterCompose(l.friendId, l);
+      break;
+    }
     case 'diary-add':
       openDiaryForm();
       break;
@@ -8109,15 +8196,20 @@ const PHONE_APPS = {
   theme:   { id:'theme',    label:'装扮',   icon:'i-palette',  page:'theme' },
   diary:   { id:'diary',    label:'日记',   icon:'i-edit',     page:'diary' },
   moments: { id:'moments',  label:'朋友圈', icon:'i-heart',    page:'moments' },
+  letters: { id:'letters',  label:'信封',   icon:'i-mail',     page:'letters' },
   account: { id:'account',  label:'记账',   icon:'i-wallet',   page:'account' },
   settings:{ id:'settings', label:'设置',   icon:'i-settings', page:'settings' },
   me:      { id:'me',       label:'我的',   icon:'i-user',     page:'me' }
 };
-const DESK_GRID = ['messages','contacts','library','theme','diary','moments','account','settings'];
-const DOCK_IDS = ['messages','contacts','settings','me'];
+const DESK_GRID = ['messages','contacts','letters','library','theme','diary','moments'];
+const DOCK_IDS = ['messages','contacts','letters','me'];
 
 function phoneUnread(){
   return (chats || []).reduce((s, c) => s + (c.unread || 0), 0);
+}
+
+function unreadLetters(){
+  return (letters || []).filter(l => l.dir === 'in' && l.read === false).length;
 }
 
 function tickPhoneClock(){
@@ -8137,14 +8229,20 @@ function renderDesktop(){
   const grid = $('#pGrid');
   if(!grid) return;
   const unread = phoneUnread();
-  const tile = a => `
+  const unreadLetter = unreadLetters();
+  const tile = a => {
+    let badge = 0, id = a.id;
+    if(id === 'messages') badge = unread;
+    if(id === 'letters') badge = unreadLetter;
+    return `
     <button class="p-app" data-phone-app="${a.id}">
       <span class="pa-icon ${a.brand ? 'brand' : ''}">
         ${a.brand ? `<img src="icons/chat-192.png" alt="">` : icon(a.icon)}
-        ${a.id === 'messages' && unread ? `<span class="pa-badge">${unread > 99 ? '99+' : unread}</span>` : ''}
+        ${badge ? `<span class="pa-badge">${badge > 99 ? '99+' : badge}</span>` : ''}
       </span>
       <span class="pa-label">${a.label}</span>
     </button>`;
+  };
   grid.innerHTML = DESK_GRID.map(id => tile(PHONE_APPS[id])).join('');
   const dock = $('#pDock');
   if(dock) dock.innerHTML = DOCK_IDS.map(id => tile(PHONE_APPS[id])).join('');
