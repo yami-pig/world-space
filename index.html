@@ -893,6 +893,9 @@ html[data-bubble="square"] .msg .bubble{border-radius:8px}
 .diary-tools{display:flex;gap:5px;margin-left:auto}
 .diary-tool{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-3)}
 .diary-tool:hover{background:rgba(20,35,60,.05);color:var(--text)}
+.diary-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 2px 6px rgba(20,35,60,.12)}
+.diary-card.from-friend::before{background:linear-gradient(180deg,#8ab4dd,#b9a8dd)}
+.diary-acts{margin-top:9px;display:flex;gap:8px}
 
 /* ============ 弹层 ============ */
 .overlay{
@@ -2151,6 +2154,7 @@ function navigate(name, params={}){
   history.push(Object.assign({}, view));
   view = Object.assign({ name }, params);
   render();
+  if(name === 'diary') ensureDiaryFeed();
 }
 function goBack(){
   view = history.pop() || { name:'messages' };
@@ -6229,7 +6233,16 @@ async function generateFriendPost(friendId, kind){
   const f = friendById(friendId);
   if(!f) return null;
   await ensureFriendPrivate(friendId);
-  const text = composeFromPool(friendId, 10, 30, ['card','kaomoji','emoji'], {sep:'\n'});
+  let text = composeFromPool(friendId, 10, 30, ['card','kaomoji','emoji'], {sep:'\n'});
+  if(!text && kind === 'diary'){
+    text = pick([
+      '今天有点安静，想和你说说话。',
+      '把心情写在这里，好像就能放下一点。',
+      '路过一家店，忽然想到你。',
+      '没什么大事，只是有点想你。',
+      '希望你今天也过得好。'
+    ]);
+  }
   if(!text) return null;
   const images = [];
   if(kind === 'moment' && Math.random() < 0.5){
@@ -6320,7 +6333,8 @@ function openFriendPostComment(post, kind){
         await dbPut('friendPosts', post);
         close();
         toast('评论已发送');
-        setTimeout(() => openFriendPosts(post.friendId, kind), 60);
+        if(view.name === 'diary') softRender();
+        else setTimeout(() => openFriendPosts(post.friendId, kind), 60);
       };
     }
   });
@@ -6941,7 +6955,7 @@ function renderMePage(){
         <div class="icon-tile t2">${icon('i-book')}</div>
         <div class="grow">
           <div class="row-title">日记</div>
-          <div class="row-desc">${diaries.length ? `${diaries.length} 篇日记 · 好友会来回复` : '写下今天的心情'}</div>
+          <div class="row-desc">${diaryFeedItems().length ? `${diaryFeedItems().length} 篇日记 · 你们的共同记录` : '写下今天的心情'}</div>
         </div>
         ${icon('i-right','chev')}
       </div>
@@ -7371,14 +7385,48 @@ async function deleteMoment(id){
 /* =========================================================
    日记
    ========================================================= */
+function diaryFeedItems(){
+  const mine = diaries.map(d => ({type:'me', at:d.at || 0, d}));
+  const his = friendPosts
+    .filter(p => p.kind === 'diary' && friendById(p.friendId))
+    .map(p => ({type:'friend', at:p.at || 0, p, f:friendById(p.friendId)}));
+  return mine.concat(his).sort((a, b) => b.at - a.at);
+}
+
 function renderDiaryPage(){
-  if(!diaries.length){
+  const items = diaryFeedItems();
+  if(!items.length){
     return `<div class="page">
-      <div class="empty">${emptyArt()}<b>还没有日记</b><p>把今天的心情写下来，好友会来回复你。</p></div>
+      <div class="empty">${emptyArt()}<b>还没有日记</b><p>写下今天的心情，他会来看，也会写下自己的。</p></div>
       <div style="padding:0 20px"><button class="btn block ghost" type="button" data-act="diary-add">${icon('i-edit')} 写第一篇日记</button></div>
     </div>`;
   }
-  return `<div class="page">${diaries.map(diaryHTML).join('')}</div>`;
+  return `<div class="page">${items.map(it => it.type === 'me' ? diaryHTML(it.d) : friendDiaryHTML(it.p, it.f)).join('')}</div>`;
+}
+
+function friendDiaryHTML(p, f){
+  const expanded = ui.diaryExpanded.has(p.id);
+  const text = p.text || '';
+  const long = text.length > 220;
+  const shown = expanded || !long ? text : text.slice(0, 220) + '…';
+  const comments = p.comments || [];
+  const dd = new Date(p.at || Date.now());
+  return `<div class="diary-card from-friend" data-act="fpost-open" data-id="${p.id}" role="button">
+    <div class="diary-head">
+      <div class="diary-date"><b>${dd.getDate()}</b><span>${dd.getMonth()+1}月</span></div>
+      <img class="diary-avatar" src="${f.avatar || genAvatar(f.name)}" alt="">
+      <div class="grow">
+        <div class="diary-title">${esc(f.name)}</div>
+        <div class="diary-meta">${fmtFull(p.at)} · 他写的</div>
+      </div>
+    </div>
+    <div class="diary-body">${esc(shown)}</div>
+    ${long ? `<button class="btn tiny ghost" type="button" data-act="diary-toggle" data-id="${p.id}" style="margin-top:9px">${expanded ? '收起' : '展开全文'}</button>` : ''}
+    ${comments.length ? `<div class="diary-replies">${comments.map(c => `<div class="diary-reply"><b>${esc(c.name)}</b>：${esc(c.text)}</div>`).join('')}</div>` : ''}
+    <div class="diary-acts">
+      <button class="btn tiny ghost" type="button" data-act="diary-fpost-comment" data-id="${p.id}">${icon('i-comment','sm')} 评论</button>
+    </div>
+  </div>`;
 }
 
 function diaryHTML(d){
@@ -7391,9 +7439,10 @@ function diaryHTML(d){
   return `<div class="diary-card" data-act="diary-open" data-id="${d.id}" role="button">
     <div class="diary-head">
       <div class="diary-date"><b>${dd.getDate()}</b><span>${dd.getMonth()+1}月</span></div>
+      <img class="diary-avatar" src="${me?.avatar || genAvatar('我')}" alt="">
       <div class="grow">
         <div class="diary-title">${esc(d.title || '无题')}</div>
-        <div class="diary-meta">${fmtFull(d.at)} · ${text.length} 字</div>
+        <div class="diary-meta">${esc(me?.name || '我')} · ${fmtFull(d.at)} · ${text.length} 字</div>
       </div>
       <div class="diary-tools">
         <button class="diary-tool" type="button" data-act="diary-edit" data-id="${d.id}" aria-label="编辑">${icon('i-edit','sm')}</button>
@@ -7404,6 +7453,23 @@ function diaryHTML(d){
     ${long ? `<button class="btn tiny ghost" type="button" data-act="diary-toggle" data-id="${d.id}" style="margin-top:9px">${expanded ? '收起' : '展开全文'}</button>` : ''}
     ${comments.length ? `<div class="diary-replies">${comments.map(c => `<div class="diary-reply"><b>${esc(c.name)}</b>：${esc(c.text)}</div>`).join('')}</div>` : ''}
   </div>`;
+}
+
+/* 打开日记页时，如果好友今天还没写，就让他写一篇 */
+let diaryFeedEnsuring = false;
+async function ensureDiaryFeed(){
+  if(diaryFeedEnsuring || !friends.length) return;
+  diaryFeedEnsuring = true;
+  try{
+    const f = friends.slice().sort((a, b) =>
+      (friendMetaOf(a.id).lastDiaryAt || 0) - (friendMetaOf(b.id).lastDiaryAt || 0))[0];
+    const fm = friendMetaOf(f.id);
+    if(dayKey(Date.now()) === dayKey(fm.lastDiaryAt || 0)) return;
+    const post = await generateFriendPost(f.id, 'diary');
+    if(post && view.name === 'diary') softRender();
+  } finally {
+    diaryFeedEnsuring = false;
+  }
 }
 
 function openDiaryForm(diary=null){
@@ -7704,6 +7770,16 @@ document.addEventListener('click', async e => {
     case 'moment-del':
       deleteMoment(id);
       break;
+    case 'fpost-open': {
+      const p = friendPosts.find(x => x.id === id);
+      if(p) openFriendDiaryReader(p);
+      break;
+    }
+    case 'diary-fpost-comment': {
+      const p = friendPosts.find(x => x.id === id);
+      if(p) openFriendPostComment(p, 'diary');
+      break;
+    }
     case 'diary-add':
       openDiaryForm();
       break;
