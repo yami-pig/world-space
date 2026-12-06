@@ -3491,6 +3491,7 @@ let chatLimit = 300;
 let lastTypingKey = '';
 const replyLocks = new Set();
 let tickBusy = false;
+let letterTickAt = 0;
 
 async function openChat(chatId){
   const chat = chatById(chatId);
@@ -4761,6 +4762,10 @@ async function chatTick(){
       }
     }
     await processTimedFeatures(now);
+    if(now - letterTickAt > 15000){
+      letterTickAt = now;
+      await processDailyLetters(now);
+    }
     await maybeRandomRecall(now);
     updateTypingIndicators();
     maybeAutoSend();
@@ -6284,7 +6289,7 @@ function openLetterCompose(friendId, replyTo){
     }
   });
 }
-async function generateIncomingLetter(friendId, silent=false){
+async function generateIncomingLetter(friendId, silent=false, at=Date.now()){
   const f = friendById(friendId);
   if(!f) return null;
   const content = composeFromPool(friendId, 10, 20, ['card','kaomoji','emoji'], {sep:'\n'});
@@ -6292,14 +6297,28 @@ async function generateIncomingLetter(friendId, silent=false){
   const letter = {
     id:'letter_'+uid(), friendId, dir:'in', replyTo:null,
     title: pick(['写给你的信','见字如面','夜里写下的几句话','今天想和你说','一封没有寄出的信']),
-    content, at:Date.now(), status:'received', deadline:0, replyAt:0, read:false
+    content, at, status:'received', deadline:0, replyAt:0, read:false
   };
   letters.push(letter);
   await dbPut('letters', letter);
   const chat = chats.find(c => c.kind === 'friend' && c.refId === friendId);
-  if(chat) await pushSpecialMessage(chat, friendId, 'letter-msg', {letterId:letter.id, content:'信封'});
+  if(chat && at > Date.now() - 5*60*1000) await pushSpecialMessage(chat, friendId, 'letter-msg', {letterId:letter.id, content:'信封'});
   if(!silent) toast('他给你写了一封信');
   return letter;
+}
+function dayStartOf(ts){
+  const d = new Date(ts);
+  d.setHours(0,0,0,0);
+  return d.getTime();
+}
+function hashStr(s){
+  let h = 2166136261;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function dailyLetterAt(friendId, dayStart){
+  const h = hashStr(friendId + '|' + dayKey(dayStart));
+  return dayStart + (9*3600 + (h % (14*3600))) * 1000;
 }
 
 /* =========================================================
@@ -6639,6 +6658,35 @@ async function pushSpecialMessage(chat, sender, type, extra={}){
   return msg;
 }
 
+async function processDailyLetters(now = Date.now()){
+  let added = false;
+  for(const f of friends){
+    const lastIn = letters.filter(l => l.friendId === f.id && l.dir === 'in' && !l.replyTo).sort((a,b) => (b.at||0) - (a.at||0))[0];
+    const pendingOut = letters.some(l => l.friendId === f.id && l.dir === 'out' && !l.replyTo && l.status === 'pending');
+    if(pendingOut) continue;
+    if(!lastIn){
+      await generateIncomingLetter(f.id, true, now - (1 + Math.random()*4)*3600*1000);
+      added = true;
+      continue;
+    }
+    const today = dayStartOf(now);
+    const lastDay = dayStartOf(lastIn.at || 0);
+    const targets = [];
+    let d = today;
+    for(let i=0; i<3 && d > lastDay; i++){
+      const t = dailyLetterAt(f.id, d);
+      if(d !== today || now >= t) targets.push(Math.min(t, now));
+      const prev = new Date(d);
+      prev.setDate(prev.getDate() - 1);
+      d = prev.getTime();
+    }
+    for(const at of targets.reverse()){
+      await generateIncomingLetter(f.id, true, at);
+      added = true;
+    }
+  }
+  return added;
+}
 async function maybeGenerateFriendContent(friendId, opening=false){
   const f = friendById(friendId);
   if(!f) return;
@@ -6651,12 +6699,6 @@ async function maybeGenerateFriendContent(friendId, opening=false){
   }
   if(dayKey(now) !== dayKey(fm.lastDiaryAt || 0) && Math.random() < (opening ? .35 : .02)){
     await generateFriendPost(friendId, 'diary');
-    changed = true;
-  }
-  const lastIn = letters.filter(l => l.friendId === friendId && l.dir === 'in').sort((a,b) => (b.at||0) - (a.at||0))[0];
-  const pendingOut = letters.some(l => l.friendId === friendId && l.dir === 'out' && !l.replyTo && l.status === 'pending');
-  if(!pendingOut && now - (lastIn ? lastIn.at : 0) > 8*3600*1000 && Math.random() < (opening ? .14 : .0009)){
-    await generateIncomingLetter(friendId, true);
     changed = true;
   }
   if(changed) await saveFriendMeta(fm);
@@ -8364,6 +8406,7 @@ async function boot(){
     return;
   }
   booted = true;
+  await processDailyLetters();
   bindMsgActions();
   lastAutoSend = Date.now();
   render();
